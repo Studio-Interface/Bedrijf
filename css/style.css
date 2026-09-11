@@ -1007,7 +1007,7 @@ main > footer::before {
 
 .work-card__image {
   width: 100%;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 16 / 9;
   background-size: cover;
   background-repeat: no-repeat;
   background-position: center;
@@ -1102,7 +1102,7 @@ main > footer::before {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  opacity: 0.55;
+  opacity: 0.8;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1130,7 +1130,7 @@ main > footer::before {
   width: 100%;
   max-width: 18rem;
   height: 2px;
-  margin-top: var(--s10);
+  margin: var(--s10) auto 0;
   background: var(--clr-border-2);
   border-radius: 999px;
   overflow: hidden;
