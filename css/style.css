@@ -6,8 +6,8 @@
   --clr-bg:             #0F172A;
   --clr-bg-2:           #1E293B;
   --clr-bg-3:           #334155;
-  --clr-text:           #E2E8F0;
-  --clr-muted:          #94A3B8;
+  --clr-text:           #f1f4f7;
+  --clr-muted:          #d9dee5;
   --clr-subtle:         #64748B;
   --clr-primary:        linear-gradient(135deg, #3b82f6 0%, #9b5de5 100%);
   --clr-primary-dark:   linear-gradient(135deg, #1E40AF 0%, #5B21B6 100%);
@@ -248,7 +248,7 @@ main > footer::before {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  margin-bottom: var(--s3);
+  margin-bottom: var(--s2);
 }
 
 .section-title {
@@ -400,6 +400,12 @@ main > footer::before {
   font-weight: 600;
   display: inline-flex;
   align-items: center;
+  transition:
+    background   var(--t-base),
+    border-color var(--t-base),
+    color        var(--t-base),
+    transform    var(--t-base),
+    box-shadow   var(--t-base);
 }
 .nav-link--cta:hover {
   background: var(--clr-primary-dark);
@@ -529,45 +535,62 @@ main > footer::before {
   z-index: 0;
 }
 
-.hero__wave {
+/* Each blob lives inside a "wrap" div: the wrap is what JS nudges for
+   pointer-parallax (translate), while the blob itself runs its own
+   independent CSS drift animation. Keeping them separate means the two
+   transforms never fight each other. */
+.hero__blob-wrap {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
   pointer-events: none;
-  mask-image: linear-gradient(180deg, transparent 0%, black 30%, black 70%, transparent 100%);
-  -webkit-mask-image: linear-gradient(180deg, transparent 0%, black 30%, black 70%, transparent 100%);
+  will-change: transform;
 }
 
-.hero__glow {
+.hero__blob {
   position: absolute;
   border-radius: 50%;
-  filter: blur(90px);
+  filter: blur(110px);
   pointer-events: none;
-}
-.hero__glow--1 {
-  width: min(60vw, 700px);
-  height: min(60vw, 700px);
-  top: 50%; left: 50%;
-  transform: translate(-50%, -60%);
-  background: radial-gradient(circle, rgba(37, 99, 235, 0.15) 0%, rgba(124, 58, 237, 0.1) 70%);
-  animation: glow1 7s ease-in-out infinite alternate;
-}
-.hero__glow--2 {
-  width: min(35vw, 420px);
-  height: min(35vw, 420px);
-  bottom: 5%; right: 5%;
-  background: radial-gradient(circle, rgba(37, 99, 235, 0.10) 0%, rgba(124, 58, 237, 0.2) 70%);
-  animation: glow2 10s ease-in-out infinite alternate-reverse;
+  will-change: transform;
 }
 
-@keyframes glow1 {
-  from { transform: translate(-50%, -60%) scale(1); }
-  to   { transform: translate(-50%, -60%) scale(1.22); }
+.hero__blob--1 {
+  width: min(60vw, 560px);
+  height: min(60vw, 560px);
+  top: 8%;
+  left: -8%;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.55) 0%, rgba(59, 130, 246, 0) 70%);
+  animation: blobDrift1 9s ease-in-out infinite;
 }
-@keyframes glow2 {
-  from { transform: scale(1); }
-  to   { transform: scale(1.35); }
+.hero__blob--2 {
+  width: min(50vw, 480px);
+  height: min(50vw, 480px);
+  bottom: 4%;
+  right: -8%;
+  background: radial-gradient(circle, rgba(155, 93, 229, 0.5) 0%, rgba(155, 93, 229, 0) 70%);
+  animation: blobDrift2 11s ease-in-out infinite 1s;
+}
+.hero__blob--3 {
+  width: min(36vw, 360px);
+  height: min(36vw, 360px);
+  top: 38%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 70%);
+  animation: blobDrift3 7s ease-in-out infinite;
+}
+
+@keyframes blobDrift1 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50%      { transform: translate(40px, 30px) scale(1.15); }
+}
+@keyframes blobDrift2 {
+  0%, 100% { transform: translate(0, 0) scale(1.1); }
+  50%      { transform: translate(-30px, -25px) scale(0.95); }
+}
+@keyframes blobDrift3 {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  50%      { transform: translate(-50%, -50%) scale(1.2); }
 }
 
 .hero .container {
@@ -587,13 +610,18 @@ main > footer::before {
   font-family: var(--font-heading);
   font-size: clamp(3rem, 8vw, 5rem);
   font-weight: 900;
-  line-height: 1.03;
-  letter-spacing: -0.045em;
+  line-height: 0.9;
   color: var(--clr-text);
   margin-bottom: var(--s5);
   opacity: 0;
   transform: translateY(30px);
   animation: fadeUp 0.9s ease 0.35s forwards;
+}
+
+.hero__title-sub {
+  font-size: 0.5em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 .hero__title-em {
@@ -633,15 +661,58 @@ main > footer::before {
   to { opacity: 1; transform: translateY(0); }
 }
 
+.hero__scroll {
+  position: absolute;
+  bottom: 2rem;
+  left: 50%;
+  translate: -50% 0;
+  color: var(--clr-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  text-decoration: none;
+  animation: scrollBounce 1.8s ease-in-out infinite;
+  transition: color var(--t-base);
+}
+.hero__scroll:hover { color: var(--clr-text); }
+
+@keyframes scrollBounce {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(8px); }
+}
+
 
 /* =============================================================
    ABOUT
    ============================================================= */
+.about__header {
+  margin-bottom: var(--s8);
+  max-width: 44rem;
+}
+
 .about__grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: var(--s3);
+  gap: var(--s6);
   align-items: start;
+}
+
+.about__photo-placeholder {
+  aspect-ratio: 4 / 5;
+  border-radius: var(--r-lg);
+  border: 1px dashed var(--clr-border-2);
+  background: var(--clr-surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  color: var(--clr-muted);
+  font-size: 0.875rem;
+  letter-spacing: 0.04em;
 }
 
 .about__text {
@@ -967,59 +1038,81 @@ main > footer::before {
 
 
 /* =============================================================
-   PROCESS
+   PROCESS — scroll-pinned editorial crossfade
+   No card chrome by design: each step is just a giant faded number
+   and a block of text, dissolving into the next as you scroll. The
+   only "UI" element is a thin progress line underneath.
    ============================================================= */
-.process__track {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--s6);
-  position: relative;
+
+/* 4 steps + 1 "hold" unit so the last step stays fully visible for a
+   beat before the section releases the scroll. The unit COUNT (5) is
+   kept in sync with HOLD_UNITS / TOTAL_UNITS in script.js — this
+   height just controls how much scroll distance each unit takes
+   (bigger number = slower pacing, more scrolling per step). 450vh
+   over 5 units = 90vh per step. */
+.process.section {
+  padding-block: 0;
+  height: 450vh;
 }
 
-/* Connecting line — hidden on mobile, shown at ≥ 901px */
-.process__track::before {
-  content: '';
-  display: none;
-  position: absolute;
-  top: 1.5rem;
-  left: calc(var(--s5) / 2);
-  right: calc(var(--s5) / 2);
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    var(--clr-border-primary),
-    rgba(37, 99, 235),
-    var(--clr-border-primary)
-  );
-  z-index: 0;
-}
-
-.process__step {
-  position: relative;
-  z-index: 1;
-}
-
-.process__num {
-  display: inline-flex;
+.process__pin {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 3rem;
-  height: 3rem;
-  border: 1px solid var(--clr-border-primary);
-  border-radius: 50%;
-  background: rgba(15, 23, 42, 0.8);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  color: var(--clr-accent);
-  margin-bottom: var(--s4);
+  overflow: hidden;
+}
+
+.process__pin .section-header {
+  text-align: center;
+  margin-bottom: var(--s10);
+}
+
+.process__stack {
+  position: relative;
+  width: 100%;
+  max-width: 46rem;
+  height: clamp(14rem, 40vh, 18rem);
+  margin-inline: auto;
+}
+
+.process__card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s3);
+  text-align: center;
+  opacity: 0;
+  will-change: transform, opacity, filter;
+}
+
+.process__bignum {
+  font-family: var(--font-heading);
+  font-size: clamp(3.25rem, 9vw, 5.5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  background: var(--clr-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  opacity: 0.55;
+  font-variant-numeric: tabular-nums;
+}
+
+.process__body {
+  max-width: 30rem;
 }
 
 .process__step-title {
   font-family: var(--font-heading);
-  font-size: 1.125rem;
+  font-size: clamp(1.375rem, 2.5vw, 1.75rem);
   font-weight: 700;
   letter-spacing: -0.025em;
   margin-bottom: var(--s2);
@@ -1027,9 +1120,68 @@ main > footer::before {
 }
 
 .process__step-text {
-  font-size: 0.9375rem;
+  font-size: 1rem;
   line-height: 1.75;
   color: var(--clr-muted);
+}
+
+/* Slim progress line — the only indicator, no dots/carousel widget */
+.process__progress {
+  width: 100%;
+  max-width: 18rem;
+  height: 2px;
+  margin-top: var(--s10);
+  background: var(--clr-border-2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.process__progress-bar {
+  height: 100%;
+  width: 0%;
+  background: var(--clr-primary);
+  border-radius: 999px;
+}
+
+@media (min-width: 768px) {
+  .process__card {
+    flex-direction: row;
+    align-items: center;
+    text-align: left;
+    gap: var(--s10);
+  }
+  .process__bignum { font-size: clamp(4rem, 7vw, 6rem); }
+}
+
+/* Reduced-motion / no-JS fallback: render the steps as a normal
+   stacked list instead of pinning the scroll. */
+.process--static.section {
+  height: auto;
+  padding-block: var(--s16);
+}
+.process--static .process__pin {
+  position: static;
+  height: auto;
+}
+.process--static .process__stack {
+  position: static;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s8);
+  max-width: 46rem;
+}
+.process--static .process__card {
+  position: static;
+  opacity: 1;
+  filter: none;
+  transform: none;
+  flex-direction: row;
+  text-align: left;
+  gap: var(--s6);
+}
+.process--static .process__progress {
+  display: none;
 }
 
 
@@ -1040,7 +1192,7 @@ main > footer::before {
   display: grid;
   grid-template-columns: 1fr;
   gap: var(--s3);
-  align-items: start;
+  align-items: center;
 }
 
 .contact__sub {
@@ -1079,7 +1231,11 @@ main > footer::before {
   gap: var(--s3);
 }
 
+/* .form-field (not .form-group) is the positioning context for the
+   floating label, so it centers on the input's own height only —
+   the error message below doesn't get counted into that height. */
 .form-group { position: relative; }
+.form-field { position: relative; }
 
 .form-input {
   width: 100%;
@@ -1098,6 +1254,29 @@ main > footer::before {
 .form-input:focus {
   border-color: var(--clr-accent);
   box-shadow: 0 0 0 3px var(--clr-primary-glow);
+}
+
+/* Invalid state */
+.form-input.is-invalid {
+  border-color: #dc2626;
+}
+.form-input.is-invalid:focus {
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.25);
+}
+
+.form-error {
+  display: block;
+  min-height: 1.1em;
+  margin-top: 0.35rem;
+  font-size: 0.8125rem;
+  color: #f87171;
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity var(--t-base), transform var(--t-base);
+}
+.form-error.is-visible {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 .form-textarea {
@@ -1184,6 +1363,12 @@ main > footer::before {
   margin: 0;
 }
 
+.footer__left {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+}
+
 .footer__logo {
   display: flex;
   align-items: center;
@@ -1196,12 +1381,38 @@ main > footer::before {
 }
 
 .footer__copy {
-  flex: 1;
   text-align: center;
 }
 
 .footer__legal {
   flex: 0 0 auto;
+}
+
+.footer__social {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.footer__social-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--clr-border);
+  border-radius: 50%;
+  color: var(--clr-subtle);
+  transition:
+    color var(--t-base),
+    border-color var(--t-base),
+    transform var(--t-base);
+}
+
+.footer__social-link:hover {
+  color: var(--clr-text);
+  border-color: var(--clr-accent);
+  transform: translateY(-2px);
 }
 
 
@@ -1243,8 +1454,6 @@ main > footer::before {
 
   .hero__title { font-size: clamp(2.75rem, 7vw, 5rem); }
 
-  .process__track { grid-template-columns: 1fr 1fr; }
-
   .works-carousel { gap: var(--s3); }
   .work-card      { flex: 0 0 clamp(220px, 60vw, 320px); }
 }
@@ -1277,8 +1486,8 @@ main > footer::before {
 
   /* About */
   .about__grid {
-    grid-template-columns: 1fr 1fr;
-    gap: clamp(2rem, 8vw, 8rem);
+    grid-template-columns: 2fr 2fr;
+    gap: clamp(2rem, 5vw, 5rem);
   }
   .about__text { font-size: 1.0625rem; }
 
@@ -1308,14 +1517,17 @@ main > footer::before {
     top: 0.55rem;
   }
 
-  /* Footer */
+  /* Footer — 3-column grid so the copyright is centered on the
+     whole row, independent of how wide the left/right content is */
   .footer__inner {
-    flex-direction: row;
-    justify-content: space-between;
-    text-align: left;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
     gap: var(--s4);
   }
-  .footer__legal { text-align: right; }
+  .footer__left { justify-self: start; }
+  .footer__copy { justify-self: center; text-align: center; }
+  .footer__legal { justify-self: end; text-align: right; }
 
   /* Buttons */
   .btn { padding: 0.875rem 1.875rem; }
@@ -1336,13 +1548,6 @@ main > footer::before {
     gap: var(--s8);
   }
   .difference__card { padding: var(--s5); }
-
-  /* Process — 4 columns + connecting line */
-  .process__track {
-    grid-template-columns: repeat(4, 1fr);
-    gap: var(--s5);
-  }
-  .process__track::before { display: block; }
 
   /* Works */
   .works-carousel { gap: var(--s6); }

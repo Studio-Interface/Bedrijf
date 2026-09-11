@@ -4,6 +4,30 @@
 'use strict';
 
 /* ─────────────────────────────────────────────────────────────
+   SCROLL RESET — always start at the top on (re)load
+   Runs first and synchronously: browsers normally try to restore
+   the previous scroll position on refresh (and especially on the
+   back/forward-cache), which would otherwise drop the visitor
+   somewhere mid-page — disruptive with the pinned process section.
+───────────────────────────────────────────────────────────── */
+(function initScrollReset() {
+  if ('scrollRestoration' in history) {
+    history.scrollRestoration = 'manual';
+  }
+
+  function toTop() {
+    window.scrollTo(0, 0);
+  }
+
+  toTop();
+  window.addEventListener('load', toTop);
+  // Covers back/forward-cache restores (e.g. Safari/Firefox bfcache)
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) toTop();
+  });
+})();
+
+/* ─────────────────────────────────────────────────────────────
    PARTICLES — animated floating background
 ───────────────────────────────────────────────────────────── */
 (function initParticles() {
@@ -61,109 +85,55 @@
 })();
 
 /* ─────────────────────────────────────────────────────────────
-   HERO WAVE — flowing gradient line field
+   HERO BLOBS — drifting gradient blobs + pointer parallax
+   (replaces the old canvas wave: the drift itself is pure CSS
+   @keyframes on .hero__blob, this just adds a subtle parallax
+   nudge on the wrapping element so it reacts to the cursor)
 ───────────────────────────────────────────────────────────── */
-(function initHeroWave() {
-  const canvas = document.getElementById('heroWave');
-  if (!canvas) return;
+(function initHeroBlobs() {
+  const bg = document.getElementById('heroBg');
+  if (!bg) return;
+
+  const wraps = [...bg.querySelectorAll('.hero__blob-wrap')];
+  if (!wraps.length) return;
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const ctx = canvas.getContext('2d');
+  const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (reducedMotion || !canHover) return;
 
-  const LINE_COUNT = 24;
-  const POINTS = 80;
-  const COLOR_A = [59, 130, 246];
-  const COLOR_B = [155, 93, 229];
+  // How strongly each blob reacts (closer blobs move more)
+  const STRENGTH = [18, -14, 10];
 
-  let W = 0, H = 0, dpr = 1;
-  let t = 0;
-  let rafId = null;
+  let targetX = 0, targetY = 0;
+  let currentX = 0, currentY = 0;
+  let frameId = null;
 
-  function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const rect = canvas.getBoundingClientRect();
-    W = rect.width;
-    H = rect.height;
-    canvas.width = W * dpr;
-    canvas.height = H * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  function paint() {
+    currentX += (targetX - currentX) * 0.08;
+    currentY += (targetY - currentY) * 0.08;
+
+    wraps.forEach((wrap, i) => {
+      const strength = STRENGTH[i % STRENGTH.length];
+      wrap.style.transform =
+        `translate(${(currentX * strength).toFixed(2)}px, ${(currentY * strength).toFixed(2)}px)`;
+    });
+
+    const settled =
+      Math.abs(targetX - currentX) < 0.001 &&
+      Math.abs(targetY - currentY) < 0.001;
+
+    frameId = settled ? null : requestAnimationFrame(paint);
   }
 
-  function lerpColor(a, b, m) {
-    return [
-      Math.round(a[0] + (b[0] - a[0]) * m),
-      Math.round(a[1] + (b[1] - a[1]) * m),
-      Math.round(a[2] + (b[2] - a[2]) * m),
-    ];
+  function queue() {
+    if (frameId === null) frameId = requestAnimationFrame(paint);
   }
 
-  function drawLine(i) {
-    const progress = i / (LINE_COUNT - 1);
-    const baseY = H * 0.5 + (progress - 0.5) * H * 0.9;
-
-    const amp = 18 + Math.sin(progress * Math.PI) * 35;
-    const freq = 0.0015 + progress * 0.0004;
-    const speed = 0.0003 + progress * 0.00025;
-    const phase = progress * Math.PI * 2;
-
-    const [r, g, b] = lerpColor(COLOR_A, COLOR_B, progress);
-    const edgeFade = Math.sin(progress * Math.PI);
-    const alpha = 0.06 + edgeFade * 0.18;
-
-    ctx.beginPath();
-    for (let p = 0; p <= POINTS; p++) {
-      const x = (p / POINTS) * W;
-      const wave = Math.sin(x * freq + t * speed + phase) * amp;
-      const y = baseY + wave;
-      if (p === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-
-    ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-  }
-
-  function frame() {
-    ctx.clearRect(0, 0, W, H);
-    ctx.lineCap = 'round';
-    for (let i = 0; i < LINE_COUNT; i++) drawLine(i);
-    t += 18;
-    rafId = requestAnimationFrame(frame);
-  }
-
-  function start() {
-    resize();
-    if (reducedMotion) {
-      frame();
-      cancelAnimationFrame(rafId);
-      return;
-    }
-    if (rafId) cancelAnimationFrame(rafId);
-    rafId = requestAnimationFrame(frame);
-  }
-
-  window.addEventListener('resize', () => {
-    resize();
+  window.addEventListener('pointermove', (e) => {
+    targetX = (e.clientX / window.innerWidth) * 2 - 1;
+    targetY = (e.clientY / window.innerHeight) * 2 - 1;
+    queue();
   }, { passive: true });
-
-  // Pause when hero leaves viewport
-  const hero = canvas.closest('.hero');
-  if (hero && 'IntersectionObserver' in window) {
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => {
-        if (e.isIntersecting) {
-          if (!rafId && !reducedMotion) rafId = requestAnimationFrame(frame);
-        } else if (rafId) {
-          cancelAnimationFrame(rafId);
-          rafId = null;
-        }
-      });
-    }, { threshold: 0 });
-    io.observe(hero);
-  }
-
-  start();
 })();
 
 /* ── Utilities ────────────────────────────────────────────── */
@@ -308,6 +278,93 @@ const $$ = (sel, ctx = document) => [...ctx.querySelectorAll(sel)];
 
 
 /* ─────────────────────────────────────────────────────────────
+   PROCESS STACK — scroll-pinned editorial crossfade
+   The section is N+1 viewport-heights tall; while it scrolls past,
+   an inner sticky wrapper stays pinned and the 4 steps dissolve into
+   each other (opacity + a little blur + drift — no card surfaces to
+   slide over one another). The "+1" is a hold unit so the last step
+   stays fully visible for a beat before the section lets go of scroll.
+───────────────────────────────────────────────────────────── */
+(function initProcessStack() {
+  const section = document.querySelector('.process');
+  if (!section) return;
+
+  const cards = $$('.process__card', section);
+  const progressBar = $('#processProgressBar', section);
+  if (!cards.length) return;
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reducedMotion) {
+    section.classList.add('process--static');
+    return;
+  }
+
+  const HOLD_UNITS = 1;
+  const TOTAL_UNITS = cards.length + HOLD_UNITS;
+  // Boundary between step i and i+1, as a fraction of total scroll
+  const boundary = (i) => i / TOTAL_UNITS;
+  // Half-width of the crossfade window around each boundary. Keeping
+  // this small (relative to a unit) means most of each step's scroll
+  // distance is spent fully visible and still — easier to read, less
+  // chance of two steps feeling like they're fighting for attention.
+  const TRANSITION = (1 / TOTAL_UNITS) * 0.15;
+
+  function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  function update() {
+    const rect = section.getBoundingClientRect();
+    const scrollable = rect.height - window.innerHeight;
+    const progress = scrollable > 0 ? clamp(-rect.top / scrollable, 0, 1) : 0;
+
+    cards.forEach((card, i) => {
+      const isFirst = i === 0;
+      const isLast = i === cards.length - 1;
+
+      // Fade IN at this step's left boundary (first step is visible
+      // from the very start, so it never needs to fade in).
+      const inEdge = boundary(i);
+      const fadeInT = isFirst
+        ? 1
+        : clamp((progress - (inEdge - TRANSITION)) / (TRANSITION * 2), 0, 1);
+
+      // Fade OUT at the next step's boundary (last step has nothing
+      // after it, so it never fades out — it just holds).
+      const outEdge = boundary(i + 1);
+      const fadeOutT = isLast
+        ? 0
+        : clamp((progress - (outEdge - TRANSITION)) / (TRANSITION * 2), 0, 1);
+
+      const opacity = fadeInT * (1 - fadeOutT);
+      const y = lerp(14, 0, fadeInT) + lerp(0, -14, fadeOutT);
+      const blur = lerp(6, 0, fadeInT) + lerp(0, 4, fadeOutT);
+
+      card.style.opacity = opacity.toFixed(3);
+      card.style.transform = `translateY(${y.toFixed(2)}px)`;
+      card.style.filter = `blur(${blur.toFixed(2)}px)`;
+      card.style.zIndex = i;
+    });
+
+    if (progressBar) {
+      progressBar.style.width = `${(progress * 100).toFixed(2)}%`;
+    }
+  }
+
+  let ticking = false;
+  function onScroll() {
+    if (!ticking) {
+      requestAnimationFrame(() => { update(); ticking = false; });
+      ticking = true;
+    }
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll, { passive: true });
+  update();
+})();
+
+
+/* ─────────────────────────────────────────────────────────────
    HAMBURGER / MOBILE MENU
 ───────────────────────────────────────────────────────────── */
 (function initMenu() {
@@ -379,15 +436,75 @@ const $$ = (sel, ctx = document) => [...ctx.querySelectorAll(sel)];
   const form = $('#contactForm');
   if (!form) return;
 
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  const fields = {
+    name:    { el: $('#name', form),    error: $('#nameError', form),    message: 'Vul je naam in.' },
+    email:   { el: $('#email', form),   error: $('#emailError', form),   message: 'Vul een geldig e-mailadres in.' },
+    message: { el: $('#message', form), error: $('#messageError', form), message: 'Vul een bericht in.' },
+  };
+
+  function setFieldError(field, message) {
+    field.el.classList.toggle('is-invalid', Boolean(message));
+    field.el.setAttribute('aria-invalid', message ? 'true' : 'false');
+    if (field.error) {
+      field.error.textContent = message || '';
+      field.error.classList.toggle('is-visible', Boolean(message));
+    }
+  }
+
+  function validateField(key) {
+    const field = fields[key];
+    const value = field.el.value.trim();
+
+    let error = '';
+    if (!value) {
+      error = field.message;
+    } else if (key === 'email' && !EMAIL_RE.test(value)) {
+      error = 'Vul een geldig e-mailadres in (bijv. naam@voorbeeld.nl).';
+    }
+
+    setFieldError(field, error);
+    return !error;
+  }
+
+  function validateForm() {
+    let isValid = true;
+    let firstInvalid = null;
+
+    Object.keys(fields).forEach((key) => {
+      const ok = validateField(key);
+      if (!ok) {
+        isValid = false;
+        if (!firstInvalid) firstInvalid = fields[key].el;
+      }
+    });
+
+    if (firstInvalid) firstInvalid.focus();
+    return isValid;
+  }
+
+  // Validate as the user leaves a field, clear error as they retype
+  Object.keys(fields).forEach((key) => {
+    const field = fields[key];
+    if (!field.el) return;
+    field.el.addEventListener('blur', () => validateField(key));
+    field.el.addEventListener('input', () => {
+      if (field.el.classList.contains('is-invalid')) validateField(key);
+    });
+  });
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+
+    if (!validateForm()) return;
 
     const btn = form.querySelector('button[type="submit"]');
     const original = btn.textContent;
 
     // Prepare form data
     const formData = new FormData(form);
-    formData.append('access_key', 'c16ee694-71d8-4812-8f3f-9260bbe9bf72');
+    formData.append('access_key', '6d6e640c-4993-41e3-9c66-508059b65ca6');
 
     // Show loading state
     btn.textContent = 'Verstuuren...';
@@ -407,6 +524,7 @@ const $$ = (sel, ctx = document) => [...ctx.querySelectorAll(sel)];
         btn.style.cssText =
           'background:#16a34a;border-color:#16a34a;transform:none;box-shadow:none;';
         form.reset();
+        Object.keys(fields).forEach((key) => setFieldError(fields[key], ''));
 
         // Reset after 4 seconds
         setTimeout(() => {
