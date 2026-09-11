@@ -1359,7 +1359,7 @@ main > footer::before {
 
 .footer__inner p {
   font-size: 0.8125rem;
-  color: var(--clr-subtle);
+  color: var(--clr-text);
   margin: 0;
 }
 
@@ -1402,7 +1402,7 @@ main > footer::before {
   height: 2.25rem;
   border: 1px solid var(--clr-border);
   border-radius: 50%;
-  color: var(--clr-subtle);
+  color: var(--clr-text);
   transition:
     color var(--t-base),
     border-color var(--t-base),

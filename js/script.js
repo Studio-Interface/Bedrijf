@@ -504,7 +504,7 @@ const $$ = (sel, ctx = document) => [...ctx.querySelectorAll(sel)];
 
     // Prepare form data
     const formData = new FormData(form);
-    formData.append('access_key', '6d6e640c-4993-41e3-9c66-508059b65ca6');
+    formData.append('access_key', 'd99f7a0c-7ddc-410e-a919-a20759216507');
 
     // Show loading state
     btn.textContent = 'Verstuuren...';
