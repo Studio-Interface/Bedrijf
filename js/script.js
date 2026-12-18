@@ -1,719 +1,371 @@
 /* =============================================================
-   SCRIPT.JS  — vanilla JS only, no dependencies
+   Studio Interface — upgrade
+   Vanilla JS, geen dependencies
    ============================================================= */
 'use strict';
 
-/* ─────────────────────────────────────────────────────────────
-   SCROLL RESET — always start at the top on (re)load
-   Runs first and synchronously: browsers normally try to restore
-   the previous scroll position on refresh (and especially on the
-   back/forward-cache), which would otherwise drop the visitor
-   somewhere mid-page — disruptive with the pinned process section.
-───────────────────────────────────────────────────────────── */
-(function initScrollReset() {
-  if ('scrollRestoration' in history) {
-    history.scrollRestoration = 'manual';
+const $  = (s, c = document) => c.querySelector(s);
+const $$ = (s, c = document) => [...c.querySelectorAll(s)];
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ── Schuivende markering achter de actieve knop ────────── */
+function movePill(track, target) {
+  const pill = $('.pill', track);
+  pill.classList.toggle('is-on', !!target);
+  if (!target) return;
+  const t = target.getBoundingClientRect(), r = track.getBoundingClientRect();
+  if (!t.width) return;
+  pill.style.setProperty('--px', `${t.left - r.left}px`);
+  pill.style.setProperty('--py', `${t.top - r.top}px`);
+  pill.style.setProperty('--pw', `${t.width}px`);
+  pill.style.setProperty('--ph', `${t.height}px`);
+  // Pas animeren na de eerste plaatsing, anders schuift hij vanaf de rand binnen
+  requestAnimationFrame(() => requestAnimationFrame(() => pill.classList.add('is-ready')));
+}
+
+/* ── Scrollen: header, scroll-indicator en lijn bij de stappen ─ */
+const header = $('#header');
+const sheet = $('.sheet');
+const steps = $$('#steps .step');
+const scrollHint = $('.hero__scroll');
+let scrollFrame = null;
+
+function onScroll() {
+  scrollFrame = null;
+  const y = header.getBoundingClientRect().top + 33;
+  const band = sheet.getBoundingClientRect();
+  if (band.top <= y && band.bottom >= y) header.dataset.tone = 'light'; else delete header.dataset.tone;
+  scrollHint.classList.toggle('is-hidden', scrollY > 40);
+
+  // Lichte band: open zodra de bovenkant op een derde van het scherm is, dicht als de onderkant voorbij het midden komt
+  if (!reduceMotion) {
+    const enter = (band.top / innerHeight - .3) / .6, leave = (.6 - band.bottom / innerHeight) / .45;
+    sheet.style.setProperty('--in', Math.min(1, Math.max(0, enter, leave)).toFixed(3));
   }
 
-  function toTop() {
-    window.scrollTo(0, 0);
-  }
-
-  toTop();
-  window.addEventListener('load', toTop);
-  // Covers back/forward-cache restores (e.g. Safari/Firefox bfcache)
-  window.addEventListener('pageshow', (e) => {
-    if (e.persisted) toTop();
+  const mark = innerHeight * .62;
+  steps.forEach(step => {
+    const r = step.getBoundingClientRect();
+    step.classList.toggle('is-on', r.top + 26 <= mark);
+    step.style.setProperty('--fill', Math.min(1, Math.max(0, (mark - r.top - 52) / (r.height - 52))).toFixed(3));
   });
+}
+const queueScroll = () => { if (scrollFrame === null) scrollFrame = requestAnimationFrame(onScroll); };
+addEventListener('scroll', queueScroll, { passive: true });
+addEventListener('resize', queueScroll, { passive: true });
+onScroll();
+
+/* ── Mobiel menu ────────────────────────────────────────── */
+const menuBtn = $('#menuBtn');
+const mobileNav = $('#mobileNav');
+function toggleMenu(open) {
+  menuBtn.setAttribute('aria-expanded', open);
+  mobileNav.hidden = !open;
+}
+menuBtn.addEventListener('click', () => toggleMenu(mobileNav.hidden));
+mobileNav.addEventListener('click', e => { if (e.target.closest('a')) toggleMenu(false); });
+// Sluiten als je buiten het menu tikt
+document.addEventListener('pointerdown', e => {
+  if (mobileNav.hidden) return;
+  if (mobileNav.contains(e.target) || menuBtn.contains(e.target)) return;
+  toggleMenu(false);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !mobileNav.hidden) { toggleMenu(false); menuBtn.focus(); }
+});
+
+/* ── Actieve sectie in het menu ─────────────────────────── */
+const nav = $('.nav');
+const navLinks = $$('a', nav);
+const spied = [...navLinks.map(a => $(a.getAttribute('href'))), $('#top'), $('#verschil'), $('#contact')];
+let currentLink = null;
+const spy = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (!entry.isIntersecting) return;
+    currentLink = navLinks.find(a => a.getAttribute('href') === '#' + entry.target.id) || null;
+    navLinks.forEach(a => a === currentLink ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+    movePill(nav, currentLink);
+  });
+}, { rootMargin: '-45% 0px -50% 0px' });
+spied.forEach(s => spy.observe(s));
+
+/* ── Werk: slideshow met kaarten achter elkaar ──────────────
+   pos is een kommagetal (0 = eerste project). Slepen zet pos
+   direct, loslaten geeft de snelheid door aan een veer. Daardoor
+   kun je de beweging altijd onderbreken.                      */
+(function initFlow() {
+  const view = $('#flow');
+  const stage = $('#flowStage');
+  const cards = $$('.flow__card', stage);
+  const picker = $('#flowPicker');
+  const picks = $$('button', picker);
+  const captions = $$('#flowCaptions .caption');
+  const status = $('#flowStatus');
+  const n = cards.length;
+
+  const STIFF = 190, DAMP = 25;          // kort en strak, met heel lichte uitloop
+  let pos = 0, vel = 0, target = 0, frame = null, last = 0, active = -1;
+  let cardW = cards[0].offsetWidth;
+  let drag = null, dragged = false;
+
+  const mod = i => ((i % n) + n) % n;
+  // Kortste afstand van kaart tot midden, in een doorlopende kring
+  const offset = i => { const o = mod(i - pos); return o >= n / 2 ? o - n : o; };
+
+  function render() {
+    cards.forEach((card, i) => {
+      const o = offset(i), a = Math.abs(o), near = Math.min(a, 1), far = Math.max(0, a - 1);
+      const x = Math.sign(o) * (near * .5 + far * .12) * cardW;
+      const scale = 1 - near * .2 - far * .12;
+      card.style.transform = `perspective(1400px) translate3d(${x.toFixed(1)}px,0,0) rotateY(${(-Math.sign(o) * near * 16).toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+      card.style.zIndex = 10 - Math.round(a * 4);
+      card.style.opacity = Math.max(0, 1 - far * 1.8).toFixed(3);
+      card.style.visibility = far > .56 ? 'hidden' : 'visible';
+      card.style.setProperty('--dim', (near * .5).toFixed(3));
+    });
+  }
+
+  function setActive(i, announce) {
+    if (i === active) return;
+    active = i;
+    captions.forEach((c, k) => c.classList.toggle('is-active', k === i));
+    picks.forEach((b, k) => k === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
+    view.style.setProperty('--glow', cards[i].dataset.glow);
+    movePill(picker, picks[i]);
+    if (announce) status.textContent = `Project ${i + 1} van ${n}: ${$('h3', captions[i]).textContent}`;
+  }
+
+  function tick(now) {
+    const dt = Math.min(Math.max(now - last, 0) / 1000, .1); last = now;
+    const sub = Math.max(1, Math.ceil(dt / .008));   // kleine stapjes: zelfde tempo bij 30, 60 en 120 Hz
+    for (let s = 0; s < sub; s++) {
+      vel += (STIFF * (target - pos) - DAMP * vel) * dt / sub;
+      pos += vel * dt / sub;
+    }
+    if (Math.abs(target - pos) < .0008 && Math.abs(vel) < .005) {
+      pos = target = mod(target); vel = 0; frame = null; render(); return;
+    }
+    render();
+    frame = requestAnimationFrame(tick);
+  }
+  function stop() { cancelAnimationFrame(frame); frame = null; }
+
+  function go(to) {
+    target = to;
+    setActive(mod(to), true);
+    if (reduceMotion) { stop(); pos = target = mod(to); vel = 0; render(); return; }
+    if (frame === null) { last = performance.now(); frame = requestAnimationFrame(tick); }
+  }
+  const step = d => go(Math.round(target) + d);
+  const goTo = i => { let d = mod(i - target); if (d > n / 2) d -= n; go(Math.round(target + d)); };
+
+  $('#flowPrev').addEventListener('click', () => step(-1));
+  $('#flowNext').addEventListener('click', () => step(1));
+  picks.forEach((b, i) => b.addEventListener('click', () => goTo(i)));
+  view.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft')  { e.preventDefault(); step(-1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+  });
+
+  // Klik op een kaart achteraan haalt hem naar voren, klik op de voorste opent de site
+  cards.forEach((card, i) => card.addEventListener('click', e => {
+    if (dragged) { e.preventDefault(); return; }
+    if (i !== active) { e.preventDefault(); goTo(i); }
+  }));
+
+  stage.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    dragged = false;
+    drag = { id: e.pointerId, x: e.clientX, pos, from: Math.round(target), lastX: e.clientX, lastT: e.timeStamp, v: 0, on: false };
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    if (!drag.on) {
+      if (Math.abs(dx) < 6) return;
+      drag.on = dragged = true; drag.x = e.clientX; drag.pos = pos;
+      stop(); vel = 0;
+      stage.setPointerCapture(e.pointerId);
+      stage.classList.add('is-dragging');
+      return;
+    }
+    const dt = e.timeStamp - drag.lastT;
+    if (dt > 0) drag.v = .6 * drag.v + .4 * (-(e.clientX - drag.lastX) / (cardW * .5)) / (dt / 1000);
+    drag.lastX = e.clientX; drag.lastT = e.timeStamp;
+    pos = drag.pos - dx / (cardW * .5);
+    render();
+  });
+  function release(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null;
+    if (!d.on) return;
+    stage.classList.remove('is-dragging');
+    const v = e.timeStamp - d.lastT > 90 ? 0 : d.v;      // stilgehouden: geen vaart meer
+    const landing = Math.round(pos + v * .18);            // waar zou hij uitrollen?
+    vel = Math.max(-9, Math.min(9, v));
+    go(Math.max(d.from - 1, Math.min(d.from + 1, landing)));
+    setTimeout(() => { dragged = false; }, 0);
+  }
+  stage.addEventListener('pointerup', release);
+  stage.addEventListener('pointercancel', release);
+
+  const refit = () => { cardW = cards[0].offsetWidth; render(); movePill(picker, picks[active]); movePill(nav, currentLink); };
+  addEventListener('resize', refit, { passive: true });
+  document.fonts.ready.then(refit);
+
+  setActive(0, false);
+  render();
 })();
 
-/* ─────────────────────────────────────────────────────────────
-   PARTICLES — animated floating background
-───────────────────────────────────────────────────────────── */
-(function initParticles() {
-  const canvas = document.getElementById('particles');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
+/* ── Diensten: voorbeeldsite op telefoon, tablet en laptop ─ */
+(function initDemo() {
+  const demo = $('#demo'), track = $('#deviceSegment .segment__track');
+  const WIDTH = { laptop: 620, tablet: 350, phone: 208 };
+  // Op een telefoon begin je met de telefoonweergave
+  if (innerWidth <= 720) $('input[value="phone"]', track).checked = true;
+  const sync = () => {
+    const input = $('input:checked', track);
+    demo.dataset.device = input.value;
+    // Past het scherm niet in de kolom, dan schaalt het hele apparaat mee
+    demo.style.setProperty('--s', Math.min(1, demo.clientWidth / WIDTH[input.value]).toFixed(3));
+    movePill(track, input.parentElement);
+  };
+  track.addEventListener('change', sync);
+  addEventListener('resize', sync, { passive: true });
+  document.fonts.ready.then(sync);
+  sync();
+})();
 
+/* ── Achtergrond: zwevende deeltjes (uit de oude site) ──── */
+(function initParticles() {
+  const canvas = $('#particles');
+  const ctx = canvas.getContext('2d');
   const COUNT = 100;
-  let particles = [];
   let W, H;
 
   function resize() {
-    W = canvas.width  = window.innerWidth;
-    H = canvas.height = window.innerHeight;
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-
-  function randomParticle() {
-    return {
-      x:     Math.random() * W,
-      y:     Math.random() * H,
-      r:     Math.random() * 1.5 + 0.5,
-      vx:    (Math.random() - 0.5) * 0.3,
-      vy:    (Math.random() - 0.5) * 0.3,
-      alpha: Math.random() * 0.4 + 0.1,
-    };
-  }
-
-  function init() {
-    resize();
-    particles = Array.from({ length: COUNT }, randomParticle);
-  }
+  const rnd = () => ({
+    x: Math.random() * W, y: Math.random() * H,
+    r: Math.random() * 1.5 + .5,
+    vx: (Math.random() - .5) * .3, vy: (Math.random() - .5) * .3,
+    a: Math.random() * .4 + .1,
+  });
 
   function draw() {
     ctx.clearRect(0, 0, W, H);
     for (const p of particles) {
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(158, 185, 246, ${p.alpha})`;
+      ctx.fillStyle = `rgba(158, 185, 246, ${p.a})`;
       ctx.fill();
-
-      p.x += p.vx;
-      p.y += p.vy;
-
-      if (p.x < -5)  p.x = W + 5;
-      if (p.x > W + 5) p.x = -5;
-      if (p.y < -5)  p.y = H + 5;
-      if (p.y > H + 5) p.y = -5;
+      if (!reduceMotion) {
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < -5) p.x = W + 5; if (p.x > W + 5) p.x = -5;
+        if (p.y < -5) p.y = H + 5; if (p.y > H + 5) p.y = -5;
+      }
     }
-    requestAnimationFrame(draw);
+    if (!reduceMotion) requestAnimationFrame(draw);
   }
 
-  window.addEventListener('resize', resize, { passive: true });
-  init();
+  resize();
+  const particles = Array.from({ length: COUNT }, rnd);
+  addEventListener('resize', () => { resize(); if (reduceMotion) draw(); }, { passive: true });
   draw();
 })();
 
-/* ─────────────────────────────────────────────────────────────
-   HERO BLOBS — drifting gradient blobs + pointer parallax
-   (replaces the old canvas wave: the drift itself is pure CSS
-   @keyframes on .hero__blob, this just adds a subtle parallax
-   nudge on the wrapping element so it reacts to the cursor)
-───────────────────────────────────────────────────────────── */
+/* ── Hero-blobs: bewegen mee met de muis (uit de oude site) ── */
 (function initHeroBlobs() {
-  const bg = document.getElementById('heroBg');
-  if (!bg) return;
-
-  const wraps = [...bg.querySelectorAll('.hero__blob-wrap')];
-  if (!wraps.length) return;
-
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  if (reducedMotion || !canHover) return;
-
-  // How strongly each blob reacts (closer blobs move more)
-  const STRENGTH = [18, -14, 10];
-
-  let targetX = 0, targetY = 0;
-  let currentX = 0, currentY = 0;
-  let frameId = null;
+  const bg = $('#heroBg');
+  if (reduceMotion || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  const wraps = $$('.hero__blob-wrap', bg);
+  const STRENGTH = [26, -20];
+  let tx = 0, ty = 0, cx = 0, cy = 0, frame = null;
 
   function paint() {
-    currentX += (targetX - currentX) * 0.08;
-    currentY += (targetY - currentY) * 0.08;
-
-    wraps.forEach((wrap, i) => {
-      const strength = STRENGTH[i % STRENGTH.length];
-      wrap.style.transform =
-        `translate(${(currentX * strength).toFixed(2)}px, ${(currentY * strength).toFixed(2)}px)`;
+    cx += (tx - cx) * .08; cy += (ty - cy) * .08;
+    wraps.forEach((w, i) => {
+      const s = STRENGTH[i];
+      w.style.transform = `translate(${(cx * s).toFixed(2)}px, ${(cy * s).toFixed(2)}px)`;
     });
-
-    const settled =
-      Math.abs(targetX - currentX) < 0.001 &&
-      Math.abs(targetY - currentY) < 0.001;
-
-    frameId = settled ? null : requestAnimationFrame(paint);
+    const settled = Math.abs(tx - cx) < .001 && Math.abs(ty - cy) < .001;
+    frame = settled ? null : requestAnimationFrame(paint);
   }
-
-  function queue() {
-    if (frameId === null) frameId = requestAnimationFrame(paint);
-  }
-
-  window.addEventListener('pointermove', (e) => {
-    targetX = (e.clientX / window.innerWidth) * 2 - 1;
-    targetY = (e.clientY / window.innerHeight) * 2 - 1;
-    queue();
+  addEventListener('pointermove', e => {
+    tx = (e.clientX / innerWidth) * 2 - 1;
+    ty = (e.clientY / innerHeight) * 2 - 1;
+    if (frame === null) frame = requestAnimationFrame(paint);
   }, { passive: true });
 })();
 
-/* ── Utilities ────────────────────────────────────────────── */
-const $  = (sel, ctx = document) => ctx.querySelector(sel);
-const $$ = (sel, ctx = document) => [...ctx.querySelectorAll(sel)];
-
-
-/* ─────────────────────────────────────────────────────────────
-   CAROUSEL — drag / swipe to scroll
-───────────────────────────────────────────────────────────── */
-(function initCarousel() {
-  const wrapper = $('.works-carousel-wrapper');
-  if (!wrapper) return;
-
-  let isDown = false;
-  let startX = 0;
-  let scrollLeft = 0;
-  let moved = false;
-
-  function onPointerDown(e) {
-    isDown = true;
-    moved = false;
-    startX = (e.touches ? e.touches[0].pageX : e.pageX) - wrapper.offsetLeft;
-    scrollLeft = wrapper.scrollLeft;
-    wrapper.classList.add('is-dragging');
-  }
-
-  function onPointerMove(e) {
-    if (!isDown) return;
-    const x = (e.touches ? e.touches[0].pageX : e.pageX) - wrapper.offsetLeft;
-    const delta = x - startX;
-    if (Math.abs(delta) > 4) moved = true;
-    wrapper.scrollLeft = scrollLeft - delta;
-  }
-
-  function onPointerUp() {
-    isDown = false;
-    wrapper.classList.remove('is-dragging');
-  }
-
-  // Prevent click on card after a drag
-  wrapper.addEventListener('click', (e) => {
-    if (moved) e.preventDefault();
-  }, true);
-
-  // Mouse events
-  wrapper.addEventListener('mousedown',  onPointerDown);
-  window.addEventListener('mousemove',   onPointerMove);
-  window.addEventListener('mouseup',     onPointerUp);
-
-  // Touch events
-  wrapper.addEventListener('touchstart', onPointerDown, { passive: true });
-  wrapper.addEventListener('touchmove',  onPointerMove, { passive: true });
-  wrapper.addEventListener('touchend',   onPointerUp);
-})();
-
-
-
-
-/* ─────────────────────────────────────────────────────────────
-   HEADER — scroll behaviour
-───────────────────────────────────────────────────────────── */
-(function initHeader() {
-  const header = $('#header');
-  if (!header) return;
-
-  let ticking = false;
-
-  function onScroll() {
-    if (!ticking) {
-      requestAnimationFrame(() => {
-        header.classList.toggle('scrolled', window.scrollY > 0);
-        ticking = false;
-      });
-      ticking = true;
-    }
-  }
-
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll(); // run once on load
-})();
-
-
-/* ─────────────────────────────────────────────────────────────
-   ACTIVE NAV — highlight current section
-───────────────────────────────────────────────────────────── */
-(function initActiveNav() {
-  const sections  = $$('section[id]');
-  const navLinks  = $$('.nav-link');
-  if (!sections.length || !navLinks.length) return;
-
-  let ticking = false;
-
-  function updateNav() {
-    const scrollMid = window.scrollY + window.innerHeight * 0.45;
-
-    sections.forEach(section => {
-      const top    = section.offsetTop;
-      const bottom = top + section.offsetHeight;
-      const id     = section.getAttribute('id');
-
-      if (scrollMid >= top && scrollMid < bottom) {
-        navLinks.forEach(link => {
-          link.classList.toggle('is-active', link.getAttribute('href') === '#' + id);
-        });
-      }
-    });
-  }
-
-  window.addEventListener('scroll', () => {
-    if (!ticking) {
-      requestAnimationFrame(() => { updateNav(); ticking = false; });
-      ticking = true;
-    }
-  }, { passive: true });
-})();
-
-
-/* ─────────────────────────────────────────────────────────────
-   SCROLL REVEAL — IntersectionObserver
-───────────────────────────────────────────────────────────── */
-(function initReveal() {
-  const revealEls = $$('.reveal');
-  if (!revealEls.length) return;
-
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (!entry.isIntersecting) return;
-
-      const delay = parseFloat(entry.target.dataset.delay) || 0;
-      entry.target.style.transitionDelay = delay + 's';
-      entry.target.classList.add('is-visible');
-      observer.unobserve(entry.target);
-    });
-  }, {
-    threshold: 0.1,
-    rootMargin: '0px 0px -56px 0px',
-  });
-
-  revealEls.forEach(el => observer.observe(el));
-})();
-
-
-/* ─────────────────────────────────────────────────────────────
-   PROCESS STACK — scroll-pinned editorial crossfade
-   The section is N+1 viewport-heights tall; while it scrolls past,
-   an inner sticky wrapper stays pinned and the 4 steps dissolve into
-   each other (opacity + a little blur + drift — no card surfaces to
-   slide over one another). The "+1" is a hold unit so the last step
-   stays fully visible for a beat before the section lets go of scroll.
-───────────────────────────────────────────────────────────── */
-(function initProcessStack() {
-  const section = document.querySelector('.process');
-  if (!section) return;
-
-  const cards = $$('.process__card', section);
-  const progressBar = $('#processProgressBar', section);
-  if (!cards.length) return;
-
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reducedMotion) {
-    section.classList.add('process--static');
-    return;
-  }
-
-  const HOLD_UNITS = 1;
-  const TOTAL_UNITS = cards.length + HOLD_UNITS;
-  // Boundary between step i and i+1, as a fraction of total scroll
-  const boundary = (i) => i / TOTAL_UNITS;
-  // Half-width of the crossfade window around each boundary. Keeping
-  // this small (relative to a unit) means most of each step's scroll
-  // distance is spent fully visible and still — easier to read, less
-  // chance of two steps feeling like they're fighting for attention.
-  const TRANSITION = (1 / TOTAL_UNITS) * 0.15;
-
-  function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
-  function lerp(a, b, t) { return a + (b - a) * t; }
-
-  function update() {
-    const rect = section.getBoundingClientRect();
-    const scrollable = rect.height - window.innerHeight;
-    const progress = scrollable > 0 ? clamp(-rect.top / scrollable, 0, 1) : 0;
-
-    cards.forEach((card, i) => {
-      const isFirst = i === 0;
-      const isLast = i === cards.length - 1;
-
-      // Fade IN at this step's left boundary (first step is visible
-      // from the very start, so it never needs to fade in).
-      const inEdge = boundary(i);
-      const fadeInT = isFirst
-        ? 1
-        : clamp((progress - (inEdge - TRANSITION)) / (TRANSITION * 2), 0, 1);
-
-      // Fade OUT at the next step's boundary (last step has nothing
-      // after it, so it never fades out — it just holds).
-      const outEdge = boundary(i + 1);
-      const fadeOutT = isLast
-        ? 0
-        : clamp((progress - (outEdge - TRANSITION)) / (TRANSITION * 2), 0, 1);
-
-      const opacity = fadeInT * (1 - fadeOutT);
-      const y = lerp(14, 0, fadeInT) + lerp(0, -14, fadeOutT);
-      const blur = lerp(6, 0, fadeInT) + lerp(0, 4, fadeOutT);
-
-      card.style.opacity = opacity.toFixed(3);
-      card.style.transform = `translateY(${y.toFixed(2)}px)`;
-      card.style.filter = `blur(${blur.toFixed(2)}px)`;
-      card.style.zIndex = i;
-    });
-
-    if (progressBar) {
-      progressBar.style.width = `${(progress * 100).toFixed(2)}%`;
-    }
-  }
-
-  let ticking = false;
-  function onScroll() {
-    if (!ticking) {
-      requestAnimationFrame(() => { update(); ticking = false; });
-      ticking = true;
-    }
-  }
-
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onScroll, { passive: true });
-  update();
-})();
-
-
-/* ─────────────────────────────────────────────────────────────
-   HAMBURGER / MOBILE MENU
-───────────────────────────────────────────────────────────── */
-(function initMenu() {
-  const hamburger  = $('#hamburger');
-  const mobileMenu = $('#mobileMenu');
-  if (!hamburger || !mobileMenu) return;
-
-  function closeMenu() {
-    hamburger.classList.remove('is-open');
-    mobileMenu.classList.remove('is-open');
-    hamburger.setAttribute('aria-expanded', 'false');
-    mobileMenu.setAttribute('aria-hidden', 'true');
-    document.body.style.overflow = '';
-  }
-
-  hamburger.addEventListener('click', () => {
-    const willOpen = !hamburger.classList.contains('is-open');
-    hamburger.classList.toggle('is-open', willOpen);
-    mobileMenu.classList.toggle('is-open', willOpen);
-    hamburger.setAttribute('aria-expanded', String(willOpen));
-    mobileMenu.setAttribute('aria-hidden', String(!willOpen));
-    document.body.style.overflow = willOpen ? 'hidden' : '';
-  });
-
-  // Close when a link is clicked
-  $$('.mobile-menu__link', mobileMenu).forEach(link => {
-    link.addEventListener('click', closeMenu);
-  });
-
-  // Close on Escape
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeMenu();
-  });
-})();
-
-
-/* ─────────────────────────────────────────────────────────────
-   SMOOTH SCROLL — anchor links
-───────────────────────────────────────────────────────────── */
-(function initSmoothScroll() {
-  $$('a[href^="#"]').forEach(anchor => {
-    anchor.addEventListener('click', (e) => {
-      const href = anchor.getAttribute('href');
-      if (href === '#') {
-        e.preventDefault();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        return;
-      }
-
-      const target = $(href);
-      if (!target) return;
-
-      e.preventDefault();
-      const headerH = parseInt(
-        getComputedStyle(document.documentElement).getPropertyValue('--header-h') || '72',
-        10
-      );
-      const top = target.getBoundingClientRect().top + window.scrollY - headerH;
-      window.scrollTo({ top, behavior: 'smooth' });
-    });
-  });
-})();
-
-
-/* ─────────────────────────────────────────────────────────────
-   CONTACT FORM — Web3Forms integration
-───────────────────────────────────────────────────────────── */
+/* ── Contactformulier (Web3Forms) ───────────────────────── */
 (function initForm() {
   const form = $('#contactForm');
-  if (!form) return;
 
-  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const btn = $('#submitBtn');
+  const done = $('#formDone');
+  const fail = $('#formFail');
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
   const fields = {
-    name:    { el: $('#name', form),    error: $('#nameError', form),    message: 'Vul je naam in.' },
-    email:   { el: $('#email', form),   error: $('#emailError', form),   message: 'Vul een geldig e-mailadres in.' },
-    message: { el: $('#message', form), error: $('#messageError', form), message: 'Vul een bericht in.' },
+    name:    { el: $('#name'),    err: $('#nameError'),    msg: 'Vul je naam in.' },
+    email:   { el: $('#email'),   err: $('#emailError'),   msg: 'Vul je e-mailadres in.' },
+    message: { el: $('#message'), err: $('#messageError'), msg: 'Schrijf kort waar je hulp bij zoekt.' },
   };
 
-  function setFieldError(field, message) {
-    field.el.classList.toggle('is-invalid', Boolean(message));
-    field.el.setAttribute('aria-invalid', message ? 'true' : 'false');
-    if (field.error) {
-      field.error.textContent = message || '';
-      field.error.classList.toggle('is-visible', Boolean(message));
-    }
-  }
-
-  function validateField(key) {
-    const field = fields[key];
-    const value = field.el.value.trim();
+  function check(key) {
+    const f = fields[key];
+    // Vergevingsgezind: spaties weg, e-mail in kleine letters
+    let value = f.el.value.trim();
+    if (key === 'email') { value = value.replace(/\s+/g, '').toLowerCase(); f.el.value = value; }
 
     let error = '';
-    if (!value) {
-      error = field.message;
-    } else if (key === 'email' && !EMAIL_RE.test(value)) {
-      error = 'Vul een geldig e-mailadres in (bijv. naam@voorbeeld.nl).';
-    }
+    if (!value) error = f.msg;
+    else if (key === 'email' && !EMAIL_RE.test(value)) error = 'Dit e-mailadres klopt niet. Controleer het, bijvoorbeeld naam@bedrijf.nl.';
 
-    setFieldError(field, error);
+    f.el.classList.toggle('is-invalid', !!error);
+    f.el.setAttribute('aria-invalid', !!error);
+    f.err.textContent = error;
     return !error;
   }
 
-  function validateForm() {
-    let isValid = true;
-    let firstInvalid = null;
-
-    Object.keys(fields).forEach((key) => {
-      const ok = validateField(key);
-      if (!ok) {
-        isValid = false;
-        if (!firstInvalid) firstInvalid = fields[key].el;
-      }
-    });
-
-    if (firstInvalid) firstInvalid.focus();
-    return isValid;
-  }
-
-  // Validate as the user leaves a field, clear error as they retype
-  Object.keys(fields).forEach((key) => {
-    const field = fields[key];
-    if (!field.el) return;
-    field.el.addEventListener('blur', () => validateField(key));
-    field.el.addEventListener('input', () => {
-      if (field.el.classList.contains('is-invalid')) validateField(key);
-    });
+  Object.keys(fields).forEach(key => {
+    const f = fields[key];
+    f.el.addEventListener('blur', () => { if (f.el.value) check(key); });
+    f.el.addEventListener('input', () => { if (f.el.classList.contains('is-invalid')) check(key); });
   });
 
-  form.addEventListener('submit', async (e) => {
+  form.addEventListener('submit', async e => {
     e.preventDefault();
+    fail.hidden = true;
 
-    if (!validateForm()) return;
+    const results = Object.keys(fields).map(check);
+    const firstBad = Object.keys(fields).find((k, i) => !results[i]);
+    if (firstBad) { fields[firstBad].el.focus(); return; }
 
-    const btn = form.querySelector('button[type="submit"]');
     const original = btn.textContent;
-
-    // Prepare form data
-    const formData = new FormData(form);
-    formData.append('access_key', 'd99f7a0c-7ddc-410e-a919-a20759216507');
-
-    // Show loading state
-    btn.textContent = 'Verstuuren...';
     btn.disabled = true;
+    btn.textContent = 'Bezig met versturen…';
+
+    const data = new FormData(form);
+    data.append('access_key', 'd99f7a0c-7ddc-410e-a919-a20759216507');
+    data.append('subject', 'Nieuwe aanvraag via studiointerface.nl');
 
     try {
-      const response = await fetch('https://api.web3forms.com/submit', {
-        method: 'POST',
-        body: formData
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        // Success state
-        btn.textContent = 'Bericht verstuurd ✓';
-        btn.style.cssText =
-          'background:#16a34a;border-color:#16a34a;transform:none;box-shadow:none;';
-        form.reset();
-        Object.keys(fields).forEach((key) => setFieldError(fields[key], ''));
-
-        // Reset after 4 seconds
-        setTimeout(() => {
-          btn.textContent = original;
-          btn.style.cssText = '';
-          btn.disabled = false;
-        }, 4000);
-      } else {
-        // Error from API
-        btn.textContent = 'Fout bij verzenden';
-        btn.style.cssText =
-          'background:#dc2626;border-color:#dc2626;transform:none;box-shadow:none;';
-
-        setTimeout(() => {
-          btn.textContent = original;
-          btn.style.cssText = '';
-          btn.disabled = false;
-        }, 4000);
-      }
-    } catch (error) {
-      // Network error
-      btn.textContent = 'Verbindingsfout';
-      btn.style.cssText =
-        'background:#dc2626;border-color:#dc2626;transform:none;box-shadow:none;';
-
-      setTimeout(() => {
-        btn.textContent = original;
-        btn.style.cssText = '';
-        btn.disabled = false;
-      }, 4000);
+      const res = await fetch('https://api.web3forms.com/submit', { method: 'POST', body: data });
+      if (!res.ok) throw new Error('send failed');
+      form.reset();
+      done.hidden = false;
+      done.focus();
+    } catch {
+      fail.hidden = false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = original;
     }
   });
-})();
-
-
-/* ─────────────────────────────────────────────────────────────
-   EXPERTISE CARDS — custom tilt (pointer follow)
-───────────────────────────────────────────────────────────── */
-(function initExpertiseTilt() {
-  const cards = [...document.querySelectorAll('.expertise .tilt-card')];
-  if (!cards.length) return;
-
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  if (reducedMotion || !canHover) return;
-
-  const MAX_ROTATION = 10;
-  const FOLLOW_SMOOTHNESS = 0.14;
-  const RESET_SMOOTHNESS = 0.18;
-  const HOVER_LIFT = 6;
-  const HOVER_SCALE = 1.01;
-
-  cards.forEach((card) => {
-    let currentRX = 0;
-    let currentRY = 0;
-    let targetRX = 0;
-    let targetRY = 0;
-    let isHovering = false;
-    let frameId = null;
-
-    function paintTransform() {
-      const lift = isHovering ? HOVER_LIFT : 0;
-      const scale = isHovering ? HOVER_SCALE : 1;
-
-      card.style.transform =
-        `perspective(900px) rotateX(${currentRY.toFixed(3)}deg) rotateY(${currentRX.toFixed(3)}deg) translateY(${-lift}px) scale(${scale})`;
-    }
-
-    function animate() {
-      const smoothness = isHovering ? FOLLOW_SMOOTHNESS : RESET_SMOOTHNESS;
-      currentRX += (targetRX - currentRX) * smoothness;
-      currentRY += (targetRY - currentRY) * smoothness;
-
-      const needsMoreFrames =
-        Math.abs(targetRX - currentRX) > 0.02 ||
-        Math.abs(targetRY - currentRY) > 0.02;
-
-      paintTransform();
-
-      if (needsMoreFrames || isHovering) {
-        frameId = requestAnimationFrame(animate);
-      } else {
-        frameId = null;
-        card.style.transform = '';
-      }
-    }
-
-    function queueAnimation() {
-      if (frameId !== null) return;
-      frameId = requestAnimationFrame(animate);
-    }
-
-    card.addEventListener('pointerenter', () => {
-      isHovering = true;
-      queueAnimation();
-    });
-
-    card.addEventListener('pointermove', (e) => {
-      const rect = card.getBoundingClientRect();
-      const x = (e.clientX - rect.left) / rect.width;
-      const y = (e.clientY - rect.top) / rect.height;
-
-      const nx = x * 2 - 1;
-      const ny = y * 2 - 1;
-
-      targetRX = nx * MAX_ROTATION;
-      targetRY = -ny * MAX_ROTATION;
-      queueAnimation();
-    });
-
-    card.addEventListener('pointerleave', () => {
-      isHovering = false;
-      targetRX = 0;
-      targetRY = 0;
-      queueAnimation();
-    });
-  });
-})();
-
-/* ─────────────────────────────────────────────────────────────
-   LOADING SCREEN — fade out after page load
-───────────────────────────────────────────────────────────── */
-(function initLoadingScreen() {
-  const loadingScreen = document.getElementById('loadingScreen');
-  if (!loadingScreen) return;
-
-  window.addEventListener('load', () => {
-    setTimeout(() => {
-      loadingScreen.classList.add('hide');
-    }, 2500);
-  });
-
-  // Fallback if page load takes too long
-  setTimeout(() => {
-    if (!loadingScreen.classList.contains('hide')) {
-      loadingScreen.classList.add('hide');
-    }
-  }, 4000);
-})();
-
-/* ─────────────────────────────────────────────────────────────
-   PAGE TRANSITIONS — bar wipe on external navigation
-───────────────────────────────────────────────────────────── */
-(function initPageTransitions() {
-  // Build overlay with bars
-  const overlay = document.createElement('div');
-  overlay.className = 'page-transition';
-
-  const BAR_COUNT = 5;
-  for (let i = 0; i < BAR_COUNT; i++) {
-    const bar = document.createElement('div');
-    bar.className = 'page-transition__bar';
-    overlay.appendChild(bar);
-  }
-  document.body.appendChild(overlay);
-
-  // Total duration: bar animation (0.5s) + max stagger (0.20s) = 700ms
-  const ANIM_DURATION = 750;
-
-  function showOverlay() {
-    overlay.classList.add('active');
-  }
-
-  function hideOverlay() {
-    // CSS transition on opacity/visibility handles the fade-out
-    overlay.classList.remove('active');
-  }
-
-  // Intercept all external links
-  document.querySelectorAll('a[href^="http"]').forEach(link => {
-    link.addEventListener('click', (e) => {
-      e.preventDefault();
-      const href = link.getAttribute('href');
-      const newTab = link.target === '_blank';
-
-      showOverlay();
-
-      setTimeout(() => {
-        if (newTab) {
-          window.open(href, '_blank', 'noopener,noreferrer');
-          // Fade overlay back out after the new tab opens
-          setTimeout(hideOverlay, 300);
-        } else {
-          window.location.href = href;
-        }
-      }, ANIM_DURATION);
-    });
-  });
-
-  // Reset overlay on back-button navigation
-  window.addEventListener('pageshow', hideOverlay);
 })();

@@ -1,498 +1,363 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Maatwerk websites gebouwd met HTML, CSS en JavaScript. Geen templates, geen WordPress — alleen snelle, schone en schaalbare front-end code." />
-    <meta name="theme-color" content="#0B1120" />
-    <title>Jordy Frohn — Front-end Developer</title>
-
-    <!-- Favicon -->
-    <link rel="icon" type="image/svg+xml" href="assets/logoR.svg" />
-
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:ital,wght@0,100..700;1,100..700&family=Space+Grotesk:wght@300..700&family=Syne:wght@400..800&display=swap" rel="stylesheet">
-
-    <link rel="stylesheet" href="css/reset.css" />
-    <link rel="stylesheet" href="css/style.css" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Studio Interface | Websites op maat voor ondernemers</title>
+  <meta name="description" content="Studio Interface ontwerpt en bouwt websites op maat voor ondernemers. Handgeschreven code, snel, vindbaar en met persoonlijk onderhoud na de livegang." />
+  <meta name="theme-color" content="#0F172A" />
+  <script>document.documentElement.classList.add('js')</script>
+  <link rel="icon" type="image/svg+xml" href="assets/logoR.svg" />
+  <link rel="preload" href="assets/fonts/syne.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/roboto-mono.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
 
-  <!-- ══════════════════════════════════════════
-       LOADING SCREEN
-  ═══════════════════════════════════════════ -->
-  <div class="loading-screen" id="loadingScreen" aria-hidden="true">
-    <div class="loading-screen__content">
-      <img src="assets/light.svg" alt="" class="loading-screen__logo" aria-hidden="true">
-      <div class="loading-screen__bar-container">
-        <div class="loading-screen__bar"></div>
-      </div>
-    </div>
+<a class="skip" href="#main">Naar de inhoud</a>
+
+<canvas id="particles" aria-hidden="true"></canvas>
+
+<header class="header" id="header">
+  <div class="header__bar glass">
+    <a href="" class="header__logo" aria-label="Studio Interface, naar boven">
+      <img class="on-dark" src="assets/light.svg" alt="" width="121" height="34" />
+      <img class="on-light" src="assets/dark.svg" alt="" width="121" height="34" />
+    </a>
+
+    <nav class="nav" aria-label="Hoofdmenu">
+      <span class="pill" aria-hidden="true"></span>
+      <a href="#werk">Werk</a>
+      <a href="#diensten">Diensten</a>
+      <a href="#werkwijze">Werkwijze</a>
+      <a href="#over">Over</a>
+    </nav>
+
+    <a href="#contact" class="btn btn--primary btn--sm header__cta">Plan een kennismaking</a>
+
+    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mobileNav">
+      <span class="menu-btn__bars" aria-hidden="true"><span></span><span></span></span>
+      <span class="sr-only">Menu</span>
+    </button>
   </div>
 
-  <canvas id="particles" aria-hidden="true"></canvas>
-
-  <!-- ══════════════════════════════════════════
-       HEADER
-  ═══════════════════════════════════════════ -->
-<header class="header" id="header">
-    <div class="header__inner container">
-        <a href="#" class="logo" aria-label="Terug naar boven">
-            <img src="assets/light.svg" alt="">
-        </a>
-
-        <nav class="header__nav header__nav--center" aria-label="Primaire navigatie">
-            <a href="#over"     class="nav-link">Over</a>
-            <a href="#expertise"class="nav-link">Expertise</a>
-            <a href="#aanpak"   class="nav-link">Aanpak</a>
-            <a href="#portfolio"class="nav-link">Portfolio</a>
-            <a href="#proces"   class="nav-link">Proces</a>
-        </nav>
-
-        <nav class="header__nav header__nav--right" aria-label="Contact link">
-            <a href="#contact" class="nav-link nav-link--cta">Contact</a>
-        </nav>
-
-        <button class="hamburger" id="hamburger" aria-label="Menu openen" aria-expanded="false" aria-controls="mobileMenu">
-            <span class="hamburger__line"></span>
-            <span class="hamburger__line"></span>
-            <span class="hamburger__line"></span>
-        </button>
-    </div>
-
-    <!-- Mobile menu -->
-    <nav class="mobile-menu" id="mobileMenu" aria-label="Mobiele navigatie" aria-hidden="true">
-        <a href="#over"     class="mobile-menu__link">Over</a>
-        <a href="#expertise"class="mobile-menu__link">Expertise</a>
-        <a href="#aanpak"   class="mobile-menu__link">Aanpak</a>
-        <a href="#portfolio"class="mobile-menu__link">Portfolio</a>
-        <a href="#proces"   class="mobile-menu__link">Proces</a>
-        <a href="#contact"  class="mobile-menu__link">Contact</a>
-    </nav>
+  <nav class="mobile-nav" id="mobileNav" aria-label="Mobiel menu" hidden>
+    <a href="#werk">Werk</a>
+    <a href="#diensten">Diensten</a>
+    <a href="#werkwijze">Werkwijze</a>
+    <a href="#over">Over</a>
+    <a href="#contact" class="btn btn--primary">Plan een kennismaking</a>
+  </nav>
 </header>
 
-<main>
-    <!-- ══════════════════════════════════════════
-         01 · HERO
-    ═══════════════════════════════════════════ -->
-    <section class="hero" id="hero" aria-label="Introductie">
-        <div class="hero__bg" aria-hidden="true" id="heroBg">
-            <div class="hero__blob-wrap hero__blob-wrap--1"><div class="hero__blob hero__blob--1"></div></div>
-            <div class="hero__blob-wrap hero__blob-wrap--2"><div class="hero__blob hero__blob--2"></div></div>
-            <div class="hero__blob-wrap hero__blob-wrap--3"><div class="hero__blob hero__blob--3"></div></div>
-        </div>
-        <div class="container">
-            <div class="hero__content">
-                <span class="label">Webdesign Studio</span>
+<main id="main">
 
-                <h1 class="hero__title">
-                    <span class="hero__title-sub">Studio</span><br />
-                    <em class="hero__title-em">Interface</em>
-                </h1>
-
-                <p class="hero__sub">
-                    Studio Interface is een webdesign studio die bedrijven online laat groeien met een website op maat,
-                    afgestemd op jouw visie en gericht op resultaat.
-                </p>
-
-                <div class="hero-actions">
-                    <a href="#contact" class="btn btn--primary">Neem contact op</a>
-                    <a href="#over"    class="btn btn--ghost">Meer over mij</a>
-                </div>
-            </div>
-        </div>
-
-        <a href="#over" class="hero__scroll" aria-label="Scroll naar beneden">
-            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="6 9 12 15 18 9"></polyline>
-            </svg>
-        </a>
-    </section>
-
-
-    <!-- ══════════════════════════════════════════
-         02 · ABOUT
-    ═══════════════════════════════════════════ -->
-    <section class="about section" id="over" aria-labelledby="about-title">
-        <div class="container">
-            <div class="about__header reveal">
-                <span class="label">Over mij</span>
-                <h2 class="section-title" id="about-title">
-                    Gebouwd met passie, gedreven door kwaliteit
-                </h2>
-            </div>
-
-            <div class="about__grid">
-                <div class="about__photo reveal" aria-hidden="true">
-                    <div class="about__photo-placeholder">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="8" r="4"/>
-                            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
-                        </svg>
-                        <span>Foto volgt</span>
-                    </div>
-                </div>
-
-                <div class="about__right reveal" data-delay="0.15">
-                    <p class="about__text">
-                        Als front-end developer met een achtergrond in Communication & Multimedia Design
-                        ontwikkel ik websites waarin strategie,
-                        design en techniek samenkomen. Ik werk vanuit een duidelijke ontwerpvisie:
-                        eerst begrijpen, dan ontwerpen, daarna bouwen.
-                    </p>
-                    <p class="about__text">
-                        Het resultaat: een website die niet alleen goed oogt, maar ook sneller laadt, beter scoort in
-                        zoekmachines en meegroeit met je bedrijf.
-                    </p>
-                    <div class="tag-list" role="list" aria-label="Technologieën">
-                        <span class="tag" role="listitem">HTML</span>
-                        <span class="tag" role="listitem">CSS</span>
-                        <span class="tag" role="listitem">JavaScript</span>
-                        <span class="tag" role="listitem">Performance</span>
-                        <span class="tag" role="listitem">Responsive</span>
-                        <span class="tag" role="listitem">SEO</span>
-                        <span class="tag" role="listitem">Figma</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-
-    <!-- ══════════════════════════════════════════
-         03 · EXPERTISE
-    ═══════════════════════════════════════════ -->
-    <section class="expertise section" id="expertise" aria-labelledby="expertise-title">
-        <div class="container">
-            <div class="section-header reveal">
-                <span class="label">Expertise</span>
-                <h2 class="section-title" id="expertise-title">Mijn Diensten</h2>
-            </div>
-
-            <div class="cards-grid">
-                <article class="card tilt-card reveal" data-delay="0">
-                    <span class="card__num" aria-hidden="true">01</span>
-                    <h3 class="card__title">Maatwerk<br />Development</h3>
-                    <p class="card__text">
-                        Elke website is geschreven rond jouw bedrijfsdoelstellingen, met
-                        doelgerichte technische keuzes die bijdragen aan resultaat.
-                    </p>
-                    <div class="card__line" aria-hidden="true"></div>
-                </article>
-
-                <article class="card tilt-card reveal" data-delay="0.1">
-                    <span class="card__num" aria-hidden="true">02</span>
-                    <h3 class="card__title">Meedenken &<br />Strategie</h3>
-                    <p class="card__text">
-                        Ik denk actief met je mee over structuur,
-                        positionering en gebruikerservaring.
-                        Samen zorgen we dat jouw website aansluit
-                        bij je doelen.
-                    </p>
-                    <div class="card__line" aria-hidden="true"></div>
-                </article>
-
-                <article class="card tilt-card reveal" data-delay="0.2">
-                    <span class="card__num" aria-hidden="true">03</span>
-                    <h3 class="card__title">Langdurig<br />Onderhoud</h3>
-                    <p class="card__text">
-                        Na launch ben je niet alleen. Ik zorg voor doorlopend onderhoud,
-                        updates en monitoring. Zo blijft je website veilig, snel en
-                        future-proof.
-                    </p>
-                    <div class="card__line" aria-hidden="true"></div>
-                </article>
-            </div>
-        </div>
-    </section>
-
-
-    <!-- ══════════════════════════════════════════
-         04 · USP
-    ═══════════════════════════════════════════ -->
-    <section class="difference section" id="aanpak" aria-labelledby="difference-title">
-    <div class="container">
-        <div class="section-header reveal">
-            <span class="label">Mijn aanpak</span>
-            <h2 class="section-title" id="difference-title">
-                Het verschil zit in de aanpak
-            </h2>
-        </div>
-
-        <div class="difference__grid">
-            <!-- Others -->
-            <div class="difference__item">
-                <div class="difference__label">
-                    <h3>Veel websites worden zo gebouwd</h3>
-                </div>
-                <div class="difference__card difference__card--other reveal" data-delay="0">
-                    <ul>
-                        <li>Gebaseerd op standaard templates</li>
-                        <li>Page builders en plug-ins</li>
-                        <li>Onnodig zware code</li>
-                        <li>Beperkte flexibiliteit</li>
-                        <li>Minder focus op snelheid</li>
-                    </ul>
-                </div>
-            </div>
-
-            <!-- You -->
-            <div class="difference__item">
-                <div class="difference__label">
-                    <h3>Mijn aanpak</h3>
-                </div>
-                <div class="difference__card difference__card--you reveal" data-delay="0.15">
-                    <ul>
-                        <li>Volledig maatwerk development</li>
-                        <li>Handgeschreven HTML, CSS en JavaScript</li>
-                        <li>Snelle en schone code</li>
-                        <li>Persoonlijk meedenken met jouw doelen</li>
-                        <li>Gebouwd voor groei en onderhoud</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
+  <!-- HERO -->
+  <section class="hero" id="top" aria-labelledby="heroTitle">
+    <div class="hero__bg" aria-hidden="true" id="heroBg">
+      <div class="hero__blob-wrap"><div class="hero__blob hero__blob--1"></div></div>
+      <div class="hero__blob-wrap"><div class="hero__blob hero__blob--2"></div></div>
     </div>
-    </section>
+    <div class="wrap hero__inner">
+      <h1 class="hero__title" id="heroTitle">
+        <span class="hero__title-sub">Studio</span>
+        <span class="hero__title-em">Interface</span>
+      </h1>
+      <div class="hero__foot">
+        <p class="hero__sub">
+          Een webdesign studio die bedrijven online laat groeien met een website op maat,
+          afgestemd op jouw visie en gericht op resultaat.
+        </p>
+        <div class="hero__actions">
+          <a href="#contact" class="btn btn--primary">Plan een kennismaking</a>
+          <a href="#werk" class="btn btn--ghost">Bekijk mijn werk</a>
+        </div>
+      </div>
+    </div>
+    <a class="hero__scroll" href="#werk">
+      Scroll verder
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 9.5 12 16l6.5-6.5" /></svg>
+    </a>
+  </section>
 
+  <!-- WERK: slideshow -->
+  <section class="section flow" id="werk" aria-labelledby="werkTitle">
+    <div class="wrap section__head">
+      <h2 class="h2" id="werkTitle">Werk</h2>
+      <p class="section__intro">Websites voor klanten, en projecten uit mijn opleiding die laten zien hoe ik werk.</p>
+    </div>
 
-    <!-- ══════════════════════════════════════════
-         05 · WORKS
-    ═══════════════════════════════════════════ -->
-    <section class="works section" id="portfolio" aria-labelledby="works-title">
-        <div class="container">
-            <div class="section-header reveal">
-                <span class="label">Portfolio</span>
-                <h2 class="section-title" id="works-title">Eerdere werken</h2>
+    <div class="flow__view" id="flow" role="group" aria-roledescription="carrousel" aria-label="Projecten">
+      <div class="flow__glow" aria-hidden="true"></div>
+
+      <div class="flow__stage" id="flowStage">
+        <a class="flow__card" href="https://devertelplek.nl/" target="_blank" rel="noopener" data-glow="#E2B46B" draggable="false" tabindex="-1" aria-hidden="true">
+          <img src="assets/img/devertelplek.webp" alt="" width="1600" height="906" draggable="false" />
+        </a>
+        <a class="flow__card" href="https://hairdressbyjessy.nl/" target="_blank" rel="noopener" data-glow="#B8912F" draggable="false" tabindex="-1" aria-hidden="true">
+          <img src="assets/img/jessy.webp" alt="" width="1600" height="909" draggable="false" />
+        </a>
+        <a class="flow__card" href="https://mia-mms-2526.github.io/team06/" target="_blank" rel="noopener" data-glow="#4B58D8" draggable="false" tabindex="-1" aria-hidden="true">
+          <img src="assets/img/mms.webp" alt="" width="1600" height="908" draggable="false" />
+        </a>
+        <a class="flow__card" href="https://mia-dp-2425.github.io/team03/" target="_blank" rel="noopener" data-glow="#D9663F" draggable="false" tabindex="-1" aria-hidden="true">
+          <img src="assets/img/minibytes.webp" alt="" width="1600" height="910" draggable="false" />
+        </a>
+      </div>
+
+      <div class="flow__controls">
+        <button class="flow__arrow flow__arrow--prev glass" id="flowPrev" type="button" aria-label="Vorig project">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" /></svg>
+        </button>
+        <div class="flow__picker" id="flowPicker" role="group" aria-label="Kies een project">
+          <span class="pill" aria-hidden="true"></span>
+          <button type="button"><span>De Vertelplek</span></button>
+          <button type="button"><span>Hairdress By Jessy</span></button>
+          <button type="button"><span>Jouw Verborgen Goudmijn</span></button>
+          <button type="button"><span>Minibytes</span></button>
+        </div>
+        <button class="flow__arrow flow__arrow--next glass" id="flowNext" type="button" aria-label="Volgend project">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5" /></svg>
+        </button>
+      </div>
+
+      <div class="wrap flow__captions" id="flowCaptions">
+        <article class="caption">
+          <h3>De Vertelplek</h3>
+          <p>Website voor een start-up in de jeugdzorg, waar kinderen en jongeren hun verhaal kunnen vertellen.</p>
+          <p class="caption__foot"><span>Klant</span><a href="https://devertelplek.nl/" target="_blank" rel="noopener">Bekijk de website<span class="sr-only"> van De Vertelplek (opent in nieuw tabblad)</span></a></p>
+        </article>
+        <article class="caption">
+          <h3>Hairdress By Jessy</h3>
+          <p>Complete website voor een kapsalon, van eerste schets tot livegang.</p>
+          <p class="caption__foot"><span>Klant</span><a href="https://hairdressbyjessy.nl/" target="_blank" rel="noopener">Bekijk de website<span class="sr-only"> van Hairdress By Jessy (opent in nieuw tabblad)</span></a></p>
+        </article>
+        <article class="caption">
+          <h3>Jouw Verborgen Goudmijn</h3>
+          <p>Interactieve story die CBS-data omzet in een visueel verhaal. Front-end gebouwd in een team.</p>
+          <p class="caption__foot"><span>Schoolproject</span><a href="https://mia-mms-2526.github.io/team06/" target="_blank" rel="noopener">Bekijk de website<span class="sr-only"> van Jouw Verborgen Goudmijn (opent in nieuw tabblad)</span></a></p>
+        </article>
+        <article class="caption">
+          <h3>Minibytes</h3>
+          <p>Website voor een p5.js-workshop op het Bernard Lievegoed College in Maastricht.</p>
+          <p class="caption__foot"><span>Schoolproject</span><a href="https://mia-dp-2425.github.io/team03/" target="_blank" rel="noopener">Bekijk de website<span class="sr-only"> van Minibytes (opent in nieuw tabblad)</span></a></p>
+        </article>
+      </div>
+      <p class="sr-only" id="flowStatus" role="status"></p>
+    </div>
+  </section>
+
+  <!-- DIENSTEN -->
+  <section class="section wrap" id="diensten" aria-labelledby="dienstenTitle">
+    <div class="section__head">
+      <h2 class="h2" id="dienstenTitle">Wat ik voor je doe</h2>
+      <p class="section__intro">Van het eerste gesprek tot lang na de livegang. Je hebt één aanspreekpunt voor alles.</p>
+    </div>
+
+    <div class="services">
+      <article class="service service--main">
+        <div class="service__text">
+          <h3>Website op maat</h3>
+          <p>Een website die past bij jouw bedrijf en jouw klanten, ontworpen in Figma en daarna met de hand gebouwd. Snel geladen, goed vindbaar in Google en sterk op elk scherm.</p>
+          <fieldset class="segment" id="deviceSegment">
+            <legend>Probeer het zelf</legend>
+            <div class="segment__track">
+              <span class="pill" aria-hidden="true"></span>
+              <label><input type="radio" name="device" value="phone" /><span>Telefoon</span></label>
+              <label><input type="radio" name="device" value="tablet" /><span>Tablet</span></label>
+              <label><input type="radio" name="device" value="laptop" checked /><span>Laptop</span></label>
             </div>
+          </fieldset>
         </div>
 
-        <div class="works-carousel-wrapper">
-            <div class="works-carousel" role="region" aria-label="Portfolio carousel">
-                <!-- Original items -->
-                <a class="work-card" href="https://hairdressbyjessy.nl/" target="_blank" rel="noopener noreferrer">
-                    <div class="work-card__image" style="background-image: url('assets/jessy.png')" role="img" aria-label="Hairdress By Jessy"></div>
-                    <div class="work-card__content">
-                        <h3 class="work-card__title">Hairdress By Jessy</h3>
-                        <p class="work-card__text">Zelfstandig ontworpen én gebouwd: een volledige website voor een kappersbedrijf, van eerste schets tot livegang.</p>
-                    </div>
-                </a>
-
-                <a class="work-card" href="https://devertelplek.nl/" target="_blank" rel="noopener noreferrer">
-                    <div class="work-card__image" style="background-image: url('assets/devertelplek.png')" role="img" aria-label="De Vertelplek"></div>
-                    <div class="work-card__content">
-                        <h3 class="work-card__title">De Vertelplek</h3>
-                        <p class="work-card__text">
-                            Website ontwikkeld voor een start-up in jeugdzorg</p>
-                    </div>
-                </a>
-
-                <a class="work-card" href="https://mia-mms-2526.github.io/team06/" target="_blank" rel="noopener noreferrer">
-                    <div class="work-card__image" style="background-image: url('assets/mms.png')" role="img" aria-label="Jouw Verborgen Goudmijn"></div>
-                    <div class="work-card__content">
-                        <h3 class="work-card__title">Jouw Verborgen Goudmijn</h3>
-                        <p class="work-card__text">
-                            Front-end gebouwd voor een interactieve multimedia story, waarin
-                            CBS-data werd vertaald naar een visueel verhaal — in teamverband.</p>
-                    </div>
-                </a>
-
-                <a class="work-card" href="https://mia-dp-2425.github.io/team03/" target="_blank" rel="noopener noreferrer">
-                    <div class="work-card__image" style="background-image: url('assets/minibytes.png')" role="img" aria-label="Minibytes"></div>
-                    <div class="work-card__content">
-                        <h3 class="work-card__title">Minibytes</h3>
-                        <p class="work-card__text">
-                            Workshop programmeren in p5.js ontwikkeld en gegeven aan scholieren,
-                            in samenwerking met het Bernard Lievegoed College in Maastricht.</p>
-                    </div>
-                </a>
+        <!-- Echte responsive mini-site, reageert met container queries -->
+        <div class="demo" id="demo" role="img" aria-label="Voorbeeldwebsite die zich aanpast aan telefoon, tablet en laptop">
+          <div class="demo__screen">
+            <div class="site">
+              <div class="site__nav"><b>Jouw bedrijf</b><span class="site__links"><i>Aanbod</i><i>Over ons</i><i>Contact</i></span><span class="site__burger"></span></div>
+              <div class="site__hero">
+                <strong>Jouw verhaal, op elk scherm.</strong>
+                <em>Maak een afspraak</em>
+              </div>
+              <div class="site__cards"><u>Ons werk</u><u>Tarieven</u><u>Route</u></div>
             </div>
+          </div>
         </div>
+      </article>
+
+      <article class="service">
+        <h3>Meedenken en strategie</h3>
+        <p>We beginnen met drie vragen. Op de antwoorden richten we de structuur van je site in.</p>
+        <ul class="rows" role="list">
+          <li>Wie zijn je bezoekers?</li>
+          <li>Wat zoeken ze?</li>
+          <li>Wat moeten ze op je site doen?</li>
+        </ul>
+      </article>
+
+      <article class="service">
+        <h3>Hosting en onderhoud</h3>
+        <p>Je betaalt één keer voor de bouw en daarna een vast bedrag per maand. Daar zit dit in.</p>
+        <ul class="rows rows--check" role="list">
+          <li>Hosting</li>
+          <li>Updates</li>
+          <li>Kleine aanpassingen</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <!-- LICHTE BAND: verschil + werkwijze -->
+  <div class="sheet" data-tone="light">
+    <section class="wrap" id="verschil" aria-labelledby="verschilTitle">
+      <div class="section__head">
+        <h2 class="h2" id="verschilTitle">Het verschil met een template</h2>
+        <p class="section__intro">Veel websites worden in elkaar gezet met een standaard thema en een stapel plug-ins. <br> Ik bouw anders. Ik bouw persoonlijk</p>
+      </div>
+
+      <div role="table" aria-label="Vergelijking tussen een template-website en Studio Interface">
+        <div class="compare__row compare__row--head" role="row">
+          <span role="columnheader"><span class="sr-only">Onderdeel</span></span>
+          <span role="columnheader">Template-website</span>
+          <span role="columnheader" class="is-us">Studio Interface</span>
+        </div>
+        <div class="compare__row" role="row">
+          <span role="rowheader">Ontwerp</span>
+          <span role="cell">Standaard thema, aangepast</span>
+          <span role="cell" class="is-us">Volledig voor jou ontworpen</span>
+        </div>
+        <div class="compare__row" role="row">
+          <span role="rowheader">Code</span>
+          <span role="cell">Page builders en plug-ins</span>
+          <span role="cell" class="is-us">Handgeschreven HTML, CSS en JavaScript</span>
+        </div>
+        <div class="compare__row" role="row">
+          <span role="rowheader">Snelheid</span>
+          <span role="cell">Vaak zwaar en traag</span>
+          <span role="cell" class="is-us">Alleen wat nodig is, dus snel</span>
+        </div>
+        <div class="compare__row" role="row">
+          <span role="rowheader">Aanpassen</span>
+          <span role="cell">Beperkt tot wat het thema toelaat</span>
+          <span role="cell" class="is-us">Alles kan, en groeit mee met je bedrijf</span>
+        </div>
+        <div class="compare__row" role="row">
+          <span role="rowheader">Contact</span>
+          <span role="cell">Helpdesk of ticket</span>
+          <span role="cell" class="is-us">Eén persoonlijk aanspreekpunt</span>
+        </div>
+      </div>
     </section>
 
+    <section class="wrap process" id="werkwijze" aria-labelledby="werkwijzeTitle">
+      <div class="process__head">
+        <h2 class="h2" id="werkwijzeTitle">Zo werken we samen</h2>
+        <p class="section__intro">Vier stappen, en je weet bij elke stap waar we staan.</p>
+      </div>
 
-    <!-- ══════════════════════════════════════════
-         06 · PROCESS
-    ═══════════════════════════════════════════ -->
-    <section class="process section" id="proces" aria-labelledby="process-title">
-        <div class="process__pin">
-            <div class="container">
-                <div class="section-header">
-                    <span class="label">Werkwijze</span>
-                    <h2 class="section-title" id="process-title">Van concept tot realisatie</h2>
-                </div>
-
-                <div class="process__stack" aria-label="Stappen in het proces">
-                    <div class="process__card" data-step="0">
-                        <span class="process__bignum" aria-hidden="true">01</span>
-                        <div class="process__body">
-                            <h3 class="process__step-title">Intake</h3>
-                            <p class="process__step-text">
-                                We bespreken jouw doelen,
-                                doelgroep en wensen.
-                                Zo leggen we samen een sterke basis
-                                voor de website.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="process__card" data-step="1">
-                        <span class="process__bignum" aria-hidden="true">02</span>
-                        <div class="process__body">
-                            <h3 class="process__step-title">Ontwerp</h3>
-                            <p class="process__step-text">
-                                Structuur en gebruikerservaring staan centraal.
-                                Elke ontwerpbeslissing is actiegericht, zodat de bezoeker
-                                doet wat jij wilt.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="process__card" data-step="2">
-                        <span class="process__bignum" aria-hidden="true">03</span>
-                        <div class="process__body">
-                            <h3 class="process__step-title">Ontwikkeling</h3>
-                            <p class="process__step-text">
-                                Handgeschreven code, volledig geoptimaliseerd voor
-                                snelheid en toegankelijkheid.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="process__card" data-step="3">
-                        <span class="process__bignum" aria-hidden="true">04</span>
-                        <div class="process__body">
-                            <h3 class="process__step-title">Oplevering</h3>
-                            <p class="process__step-text">
-                                Live, getest en klaar. Met volledige overdracht
-                                en optioneel doorlopend beheer.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="process__progress" aria-hidden="true">
-                    <div class="process__progress-bar" id="processProgressBar"></div>
-                </div>
-            </div>
-        </div>
+      <ol class="steps" id="steps" role="list">
+        <li class="step">
+          <span class="step__num" aria-hidden="true">1</span>
+          <h3>Kennismaking</h3>
+          <p>We bespreken je doelen, je klanten en je wensen. Daarna krijg je een voorstel en een prijs.</p>
+        </li>
+        <li class="step">
+          <span class="step__num" aria-hidden="true">2</span>
+          <h3>Ontwerp</h3>
+          <p>Ik ontwerp de site in Figma. Je ziet precies hoe het wordt en geeft feedback voordat er code is.</p>
+        </li>
+        <li class="step">
+          <span class="step__num" aria-hidden="true">3</span>
+          <h3>Bouwen</h3>
+          <p>Ik bouw de site met de hand, snel en toegankelijk. Je kunt tussendoor meekijken.</p>
+        </li>
+        <li class="step">
+          <span class="step__num" aria-hidden="true">4</span>
+          <h3>Livegang en onderhoud</h3>
+          <p>We zetten de site live. Daarna zorg ik voor hosting, updates en kleine aanpassingen.</p>
+        </li>
+      </ol>
     </section>
+  </div>
 
+  <!-- OVER -->
+  <section class="section wrap about" id="over" aria-labelledby="overTitle">
+    <h2 class="h2" id="overTitle">Hoi, ik&nbsp;ben Jordy</h2>
+    <p class="about__lead">Ik combineer ontwerp en techniek, dus je hoeft niet te schakelen tussen een designer en een developer.</p>
+    <div class="about__cols">
+      <p>Ik ben de oprichter van Studio Interface en student Communication &amp; Multimedia Design aan Zuyd Hogeschool in Maastricht.</p>
+      <p>Ik werk in vaste volgorde: eerst begrijpen wat je nodig hebt, dan ontwerpen, daarna bouwen. Zo weet je vooraf wat je krijgt.</p>
+    </div>
+  </section>
 
-    <!-- ══════════════════════════════════════════
-         07 · CONTACT
-    ═══════════════════════════════════════════ -->
-    <section class="contact section" id="contact" aria-labelledby="contact-title">
-        <div class="container">
-            <div class="contact__grid">
-                <div class="contact__info reveal">
-                    <span class="label">Contact</span>
-                    <h2 class="section-title" id="contact-title">
-                    Klaar om<br />te starten?
-                    </h2>
-                    <p class="contact__sub">
-                        Ik neem persoonlijk contact met je op, <br> meestal binnen één werkdag.
-                    </p>
-                    <div class="contact__links">
-                        <a href="mailto:info@studiointerface.nl" class="contact__link">
-                            info@studiointerface.nl
-                        </a>
-                    </div>
-                </div>
+  <!-- CONTACT -->
+  <section class="section wrap contact" id="contact" aria-labelledby="contactTitle">
+    <div class="contact__info">
+      <h2 class="h2" id="contactTitle">Zullen we kennis&shy;maken?</h2>
+      <p>Vertel kort wat je zoekt. Ik neem zelf contact met je op, meestal binnen één werkdag.</p>
+      <p class="contact__mail">Liever mailen? <a href="mailto:info@studiointerface.nl">info@studiointerface.nl</a></p>
+    </div>
 
-                <form class="contact__form reveal" id="contactForm" data-delay="0.15" novalidate>
-                    <div class="form-group">
-                        <div class="form-field">
-                            <input
-                                class="form-input"
-                                type="text"
-                                id="name"
-                                name="name"
-                                placeholder=" "
-                                autocomplete="name"
-                                aria-describedby="nameError"
-                                required
-                            />
-                            <label class="form-label" for="name">Naam</label>
-                        </div>
-                        <span class="form-error" id="nameError" aria-live="polite"></span>
-                    </div>
-                    <div class="form-group">
-                        <div class="form-field">
-                            <input
-                                class="form-input"
-                                type="email"
-                                id="email"
-                                name="email"
-                                placeholder=" "
-                                autocomplete="email"
-                                aria-describedby="emailError"
-                                required
-                            />
-                            <label class="form-label" for="email">E-mailadres</label>
-                        </div>
-                        <span class="form-error" id="emailError" aria-live="polite"></span>
-                    </div>
-                    <div class="form-group">
-                        <div class="form-field">
-                            <textarea
-                                class="form-input form-textarea"
-                                id="message"
-                                name="message"
-                                placeholder=" "
-                                aria-describedby="messageError"
-                                required
-                            ></textarea>
-                            <label class="form-label" for="message">Jouw bericht</label>
-                        </div>
-                        <span class="form-error" id="messageError" aria-live="polite"></span>
-                    </div>
-                    <button type="submit" class="btn btn--primary btn--full">
-                        Verstuur bericht
-                    </button>
-                </form>
-            </div>
+    <form class="form" id="contactForm" novalidate>
+      <fieldset class="form__types">
+        <legend>Waar kan ik je mee helpen? <span class="opt">(optioneel)</span></legend>
+        <div class="chips">
+          <label class="chip"><input type="radio" name="soort" value="Nieuwe website" /><span>Nieuwe website</span></label>
+          <label class="chip"><input type="radio" name="soort" value="Redesign" /><span>Bestaande site vernieuwen</span></label>
+          <label class="chip"><input type="radio" name="soort" value="Onderhoud" /><span>Onderhoud</span></label>
+          <label class="chip"><input type="radio" name="soort" value="Anders" /><span>Iets anders</span></label>
         </div>
-    </section>
+      </fieldset>
+
+      <div class="field">
+        <label for="name">Naam</label>
+        <input id="name" name="name" type="text" autocomplete="name" required aria-describedby="nameError" />
+        <span class="field__error" id="nameError" aria-live="polite"></span>
+      </div>
+      <div class="field">
+        <label for="email">E-mailadres</label>
+        <input id="email" name="email" type="email" inputmode="email" autocomplete="email" required aria-describedby="emailError" />
+        <span class="field__error" id="emailError" aria-live="polite"></span>
+      </div>
+      <div class="field">
+        <label for="message">Je bericht</label>
+        <textarea id="message" name="message" rows="5" required aria-describedby="messageError" placeholder="Bijvoorbeeld: ik heb een kapsalon en wil dat klanten online kunnen zien wat ik doe."></textarea>
+        <span class="field__error" id="messageError" aria-live="polite"></span>
+      </div>
+
+      <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+      <button type="submit" class="btn btn--primary" id="submitBtn">Verstuur bericht</button>
+      <p class="form__privacy">Ik gebruik je gegevens alleen om contact met je op te nemen.</p>
+
+      <div class="form__done" id="formDone" tabindex="-1" hidden>
+        <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" /><path d="m20 33 8.5 8.5L45 24" /></svg>
+        <h3>Bedankt, je bericht is verstuurd.</h3>
+        <p>Ik neem meestal binnen één werkdag contact met je op.</p>
+      </div>
+      <p class="form__fail" id="formFail" role="alert" hidden>
+        Je bericht is niet verstuurd. Controleer je internetverbinding en probeer het opnieuw, of mail naar info@studiointerface.nl.
+      </p>
+    </form>
+  </section>
 </main>
 
-
-  <!-- ══════════════════════════════════════════
-       FOOTER
-  ═══════════════════════════════════════════ -->
-<footer class="footer" aria-label="Footer">
-    <div class="container">
-        <div class="footer__inner">
-            <div class="footer__left">
-                <a href="#" class="footer__logo" aria-label="Terug naar boven"><img src="assets/logoR.svg" alt=""></a>
-
-                <nav class="footer__social" aria-label="Social media">
-                    <a href="https://www.instagram.com/studiointerface.nl/" class="footer__social-link" target="_blank" rel="noopener noreferrer" aria-label="Studio Interface op Instagram">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
-                            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
-                            <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
-                        </svg>
-                    </a>
-                    <a href="https://www.linkedin.com/in/jordyfrohn/" class="footer__social-link" target="_blank" rel="noopener noreferrer" aria-label="Jordy Frohn op LinkedIn">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path>
-                            <rect x="2" y="9" width="4" height="12"></rect>
-                            <circle cx="4" cy="4" r="2"></circle>
-                        </svg>
-                    </a>
-                </nav>
-            </div>
-
-            <p class="footer__copy">&copy; 2026 Studio Interface</p>
-
-            <p class="footer__legal">BTW ID: NL005442947B05 | KVK: 42030727</p>
-        </div>
-    </div>
+<footer class="footer">
+  <div class="wrap footer__inner">
+    <a href="#top" class="footer__logo" aria-label="Studio Interface, naar boven"><img src="assets/light.svg" alt="" width="200" height="56" loading="lazy" /></a>
+    <ul class="footer__social" role="list">
+      <li><a href="https://www.instagram.com/studiointerface.nl/" target="_blank" rel="noopener" aria-label="Instagram (opent in nieuw tabblad)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><path d="M17 7h.01" /></svg>
+      </a></li>
+      <li><a href="https://www.linkedin.com/in/jordyfrohn/" target="_blank" rel="noopener" aria-label="LinkedIn (opent in nieuw tabblad)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10v10M5 5h.01M11 20V10M11 14.5a4.2 4.2 0 0 1 8.4 0V20" /></svg>
+      </a></li>
+    </ul>
+    <p class="footer__legal">&copy; 2026 Studio Interface <span>KVK 42030727</span> <span>BTW NL005442947B05</span></p>
+  </div>
 </footer>
 
-  <script src="js/script.js"></script>
+<script src="js/script.js"></script>
 </body>
 </html>
