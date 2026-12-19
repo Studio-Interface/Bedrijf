@@ -8,6 +8,37 @@ const $  = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/* ── Laadscherm ─────────────────────────────────────────────
+   Wacht tot de klok rond is en de pagina geladen is (hooguit 4 s),
+   daarna vliegt het logo naar het beeldmerk in de header.      */
+(async function initLoader() {
+  const root = document.documentElement, loader = $('#loader'), logo = $('.loader__logo');
+  const loaded = new Promise(r => document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true }));
+  const limit = new Promise(r => setTimeout(r, 4000));
+  const noScroll = e => e.preventDefault();
+  loader.addEventListener('wheel', noScroll, { passive: false });
+
+  const sweep = loader.getAnimations({ subtree: true }).filter(a => a.animationName === 'sweep').map(a => a.finished.catch(() => {}));
+  await Promise.all([Promise.race([loaded, limit]), ...sweep]);
+
+  if (!reduceMotion && root.classList.contains('is-loading')) {
+    // Plek van de J binnen het headerlogo (viewBox 70,5 hoog), omgerekend naar dit ronde logo
+    const img = $('.header__logo img').getBoundingClientRect(), from = logo.getBoundingClientRect();
+    const u = img.height / 70.5, w = 137.97 * .7684 * u, h = 137.97 * .7623 * u;
+    const x = img.left - 25.58 * u + w / 2 - (from.left + from.width / 2);
+    const y = img.top - 17.84 * u + h / 2 - (from.top + from.height / 2);
+    loader.classList.add('is-leaving');
+    root.classList.replace('is-loading', 'is-flying');
+    await logo.animate(
+      { transform: ['none', `translate(${x}px, ${y}px) scale(${w / from.width}, ${h / from.height})`] },
+      { duration: 1000, easing: 'cubic-bezier(.65, 0, .2, 1)', fill: 'forwards' }
+    ).finished;
+    root.classList.remove('is-flying');
+  }
+  root.classList.remove('is-loading');
+  loader.remove();
+})();
+
 /* ── Schuivende markering achter de actieve knop ────────── */
 function movePill(track, target) {
   const pill = $('.pill', track);

@@ -94,6 +94,30 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 .skip:focus { top: 1rem; }
 .wrap { width: 100%; max-width: var(--wrap); margin-inline: auto; padding-inline: var(--pad); }
 
+/* ── Laadscherm ─────────────────────────────────────────── */
+@property --sweep { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.loader { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; touch-action: none; }
+/* Zonder is-loading geen laadscherm: geen js, of het vangnet van 8 s in de head */
+html:not(.is-loading) .loader:not(.is-leaving) { display: none; }
+.loader::before { content: ""; position: absolute; inset: 0; background: var(--bg); transition: opacity .7s ease; }
+.loader__logo { position: relative; width: clamp(104px, 24vmin, 152px); aspect-ratio: 1; }
+.loader__logo > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.loader__disc { border-radius: 50%; background: #4A4A4A; transition: opacity .4s ease .35s; }
+.loader__disc::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(90deg, #9B5DE5, #9160E6 17%, #786AEB 47%, #4F7AF2 83%, #3B82F6);
+  -webkit-mask: conic-gradient(#000 var(--sweep), transparent 0); mask: conic-gradient(#000 var(--sweep), transparent 0);
+  animation: sweep 1.1s cubic-bezier(.45, .05, .35, 1) .25s both;
+}
+@keyframes sweep { to { --sweep: 360deg; } }
+.loader__white { transition: opacity .35s ease .6s; }
+/* Vertrek: scherm vervaagt, cirkel lost op en de witte J krijgt de kleuren van het headerlogo */
+.loader.is-leaving { pointer-events: none; }
+.loader.is-leaving::before, .loader.is-leaving .loader__disc, .loader.is-leaving .loader__white { opacity: 0; }
+/* Tot de landing blijft het beeldmerk in de header leeg, en wacht de hero met bewegen */
+.is-flying .header__logo img { clip-path: inset(0 0 0 25%); }
+.is-loading .hero__title, .is-loading .hero__foot, .is-loading .hero__scroll svg { animation-play-state: paused; }
+
 /* ── Typografie ─────────────────────────────────────────── */
 .h2 {
   font-family: var(--f-head);
